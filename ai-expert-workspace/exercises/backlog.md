@@ -48,3 +48,33 @@ Statuses: `proposed`, `accepted`, `in-progress`, `completed`, `retired`.
 - Reflection: For governed/regulated environments, does "managed" reduce operational risk (less custom code to audit) or increase it (data/tool calls now transit a vendor control plane you don't operate)?
 - Optional extension: Repeat the comparison using a task that requires calling an MCP server you control, and note any differences in how each harness handles MCP auth/session lifecycle — directly relevant to any future Terraform/Azure MCP server you might expose to agents.
 
+## EX-004 — Audit Claude Code's Code Mode permission gap by hand
+
+- Explain it like I'm 10: A babysitter who gets to write their own afternoon plan instead of asking before every snack is faster, but the parent now has to actually read the plan — including the parts where the babysitter decides something on the fly — not just check it against a list of banned words. This exercise builds that "read the whole plan" check yourself, instead of trusting that the usual checklist still works.
+- Status: proposed
+- Based on: [Ledger: claude-code-code-mode](../knowledge/ledger.md#2026-11-claude-code-code-mode); [Playbook: code-generated-tool-calls-need-code-level-review](../knowledge/playbook.md#code-generated-tool-calls-need-code-level-review)
+- Objective: Confirm, hands-on, that a literal tool-call permission rule can be bypassed by a runtime-computed command once Code Mode is on — and that a `PreToolUse` hook on the code-execution tool itself closes the gap — rather than taking Anthropic's own docs' claim on faith.
+- Why now: This is a newly-documented, concrete instance of "a control that reads correctly doesn't automatically enforce" in a tool the user may already use daily (Claude Code); cheap to verify directly, and the result either confirms or corrects this workspace's own inference.
+- Prerequisites: Claude Code v2.1.326+; a disposable sandboxed repo with no real credentials or remotes; willingness to set an experimental, off-by-default env var.
+- Deliverable: A short Markdown writeup with (a) a `deny` rule for a literal command, (b) a prompt that gets an equivalent command reached via computed/assembled arguments inside generated code, (c) confirmation of whether the literal rule caught it, and (d) a working `PreToolUse` hook on `REPL` that does catch it, with its matching logic shown.
+- Estimate: 30–60 min
+- Steps: (1) In a disposable sandbox repo, set `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1` and confirm Code Mode is on; (2) add a `deny` rule for a literal command (e.g., `Bash(git push *)`); (3) ask Claude to accomplish the same effect via a task that requires assembling the command from a runtime value (mirroring the docs' own `cd 'app' && git push` example); (4) record whether the literal rule actually blocked it; (5) write a `PreToolUse` hook matching `REPL` that inspects `tool_input.code` for the pattern and blocks it; (6) re-run and confirm the hook catches what the literal rule missed.
+- Acceptance tests: Step (3) is actually attempted in a sandbox with no real consequences if it succeeds; the writeup states plainly whether the literal rule caught it or not, with the actual transcript excerpt as evidence, not just a prediction.
+- Reflection: Did this match what the vendor's own docs warned about, or turn out differently? What other "per-call pattern rule" assumptions in your own agent setups might have the same blind spot once code-batched tool calls become more common elsewhere?
+- Optional extension: Repeat with a subagent that has `REPL` in its `tools` list, and check whether the main session's hooks still apply to the subagent's generated code — directly relevant to any multi-agent handover pattern.
+
+## EX-005 — Run one SWE-CoWork-style scattered-requirements task against an agent you use
+
+- Explain it like I'm 10: Instead of giving an AI helper a task where every instruction is already written down for it, hide some of the instructions in a "coworker" (you, answering questions only when asked) and some in a "handbook" (a file it has to go find and read). Then see whether it actually finishes the whole job, not just whether it writes code that looks right.
+- Status: proposed
+- Based on: [Ledger: swe-cowork-benchmark](../knowledge/ledger.md#2026-11-15-swe-cowork-benchmark); [Playbook: benchmark-pass-rate-is-not-task-completion](../knowledge/playbook.md#benchmark-pass-rate-is-not-task-completion)
+- Objective: Get a first-hand, small-scale read on the test-pass-vs-task-completion gap SWE-CoWork measured at scale, using an agent and a task you actually care about, as a template for evaluating any future agent before trusting it with a real unsupervised assignment.
+- Why now: SWE-CoWork's quantified gap (passes ~63% of tests, finishes <8% of whole assignments) is a strong finding, but it's about models tested by someone else, on tasks that aren't yours — this exercise builds the habit of measuring the same gap on your own agent/task combination before relying on it.
+- Prerequisites: A coding agent (Claude Code or similar) and a small real repo you know well; willingness to act as the "colleague" who answers questions only when explicitly asked, and not to volunteer anything.
+- Deliverable: A short writeup: the task description given to the agent (deliberately incomplete), the full transcript of what it asked you versus what it assumed, whether it passed its own tests, and whether it actually completed the real task as you judge it (not as it self-reports).
+- Estimate: 30–60 min
+- Steps: (1) Pick a small, real change to a repo you know, with at least two requirements you deliberately leave out of the initial task description; (2) give the agent only the incomplete description and a note that you (the "colleague") are available for questions; (3) answer only what's explicitly asked, don't volunteer; (4) let the agent attempt the task to what it considers completion; (5) grade it yourself against the real requirements, separately from whether its own tests passed.
+- Acceptance tests: At least one requirement was genuinely withheld unless asked for; your own grading of "actually complete" is recorded separately from the agent's self-report and from test-pass status.
+- Reflection: Did the agent ask for the missing information, or guess? Where the agent's self-report of "done" and your own judgment of "actually complete" disagreed, what caused the gap?
+- Optional extension: Repeat with a second, different agent/model on the same task and withheld requirements, and compare which one asked better questions — not just which one wrote better code.
+
