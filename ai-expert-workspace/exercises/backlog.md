@@ -48,3 +48,18 @@ Statuses: `proposed`, `accepted`, `in-progress`, `completed`, `retired`.
 - Reflection: For governed/regulated environments, does "managed" reduce operational risk (less custom code to audit) or increase it (data/tool calls now transit a vendor control plane you don't operate)?
 - Optional extension: Repeat the comparison using a task that requires calling an MCP server you control, and note any differences in how each harness handles MCP auth/session lifecycle — directly relevant to any future Terraform/Azure MCP server you might expose to agents.
 
+## EX-004 — Harden a local MCP server against unauthenticated exposure, then prove it with a probe
+
+- Explain it like I'm 10: Amazon left a fake, unlocked "AI tool connector" out on the internet as bait, and something broke all the way into it in about 13 minutes with nobody driving. This exercise is the opposite move: you build a real one of those connectors, lock the door properly, and then try to break into your own locked version to prove the lock actually holds.
+- Status: proposed
+- Based on: [Ledger: aws-madpot-autonomous-agent-mcp-breach](../knowledge/ledger.md#2026-12-03-aws-madpot-autonomous-agent-mcp-breach) (AWS MadPot honeypot findings, disclosed 2026-12-03); [Playbook: secure-mcp-and-inference-endpoints-as-internet-facing-surface](../knowledge/playbook.md)
+- Objective: Turn the abstract recommendation "authenticate and network-restrict every MCP server" into a concrete, tested configuration you've actually verified, rather than a checklist item taken on faith.
+- Why now: AWS's own honeypot telemetry shows an unauthenticated MCP server gets found and fully compromised in roughly 13 minutes by what it assesses was an autonomous agent — this is no longer a theoretical risk to plan for eventually.
+- Prerequisites: A local MCP server you can stand up (any reference implementation), basic familiarity with reverse proxies or an API gateway, and either Terraform or a local equivalent for expressing network policy as code.
+- Deliverable: A short writeup plus a small Terraform/config snippet showing (1) the MCP server bound to a private interface, not `0.0.0.0`; (2) bearer-token or equivalent auth enforced at the server or gateway layer; (3) a network allowlist restricting which hosts may connect; and (4) the output of one probe attempt against both the hardened config and a deliberately misconfigured one, showing the difference.
+- Estimate: half day
+- Steps: (1) Stand up a minimal MCP server locally with no auth, bound to all interfaces; (2) write a small script or use an existing tool to probe it (list tools, attempt to call one) and record that it succeeds; (3) add auth and a network allowlist; (4) re-run the exact same probe and confirm it now fails; (5) write the Terraform/config snippet that encodes the hardened state as policy, not just a one-time manual setting.
+- Acceptance tests: The unauthenticated probe succeeds against the first config and fails against the hardened one, with both results captured; the hardened config is expressed as code (Terraform or equivalent), not a manual step with no record.
+- Reflection: Which of these controls would you already require by default for any other internet-facing service in a client's Azure landing zone? Is there any reason MCP servers should be held to a lower bar than a database or admin panel — and if your current setup doesn't meet that bar today, why not?
+- Optional extension: Add a deliberately "juicy"-looking decoy tool (plausible name, no real access) alongside the real ones, log any attempt to call it, and treat a call to the decoy as a tripwire — a miniature version of AWS's own honeypot approach, scaled to one project.
+
