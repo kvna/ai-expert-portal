@@ -33,6 +33,21 @@ Statuses: `proposed`, `accepted`, `in-progress`, `completed`, `retired`.
 - Reflection: Which of these controls would you already enforce by default in a client-facing Azure landing zone? Which are agent-specific and not yet standard IaC practice? Does your current agent tooling assert any safety-relevant boundary only in a prompt rather than enforcing it structurally?
 - Optional extension: Draft a Terraform module skeleton (or policy-as-code rule set, e.g., Azure Policy/OPA) that encodes one of the controls as an enforceable guardrail rather than a checklist item.
 
+## EX-004 — Audit your own coding agents' plugin/skill pinning and auto-update posture
+
+- Explain it like I'm 10: Before you trust a lock, check that it actually locks — don't just believe the sign on the door that says "secure." This exercise is checking the actual locks on the AI coding tools you use day to day, after learning that one popular "lock" (pinning a plugin to an exact version fingerprint) turned out to be pickable in several well-known tools.
+- Status: proposed
+- Based on: [Ledger: plugin4shell-coding-agent-rce](../knowledge/ledger.md#plugin4shell-coding-agent-rce), [Playbook: verify-pin-resolution-not-just-pin-presence](../knowledge/playbook.md#verify-pin-resolution-not-just-pin-presence)
+- Objective: Turn the abstract Plugin4Shell lesson ("a pin is only as good as how it's resolved") into a concrete, personal check of the actual coding-agent tooling in use, rather than leaving it as a news item that was read once and not acted on.
+- Why now: This is a real, disclosed, zero-click RCE affecting Claude Code directly (among others) — checking your own installed version and auto-update settings is a 15-minute task with a genuine, non-hypothetical payoff, and it's the kind of "compounding hygiene check" worth repeating whenever a new agent-tooling CVE/disclosure surfaces, not a one-off.
+- Prerequisites: Whatever coding agent(s) you actually run locally (Claude Code and/or Codex); ability to check installed version numbers.
+- Deliverable: A short written note (a few lines, in this backlog entry's results or a new file) recording: installed version of each coding agent in use, whether it's at or above the patched version named in the ledger entry (Claude Code 2.1.179+, Codex 0.146.0+), whether background plugin/skill auto-update is currently on or off for each, and a one-line decision (leave as-is / turn auto-update off / update now).
+- Estimate: 30–60 min
+- Steps: (1) Check installed version of each coding agent in active use; (2) compare against the patched versions named in the `plugin4shell-coding-agent-rce` ledger entry; (3) check each tool's plugin/skill auto-update setting; (4) if a version is below the patched one, or auto-update is on and the patch status is unverified, update or disable auto-update; (5) record the finding.
+- Acceptance tests: Every coding agent actually in use has a recorded version number and auto-update setting; any tool found unpatched or unverified has an explicit decision recorded (updated, auto-update disabled, or consciously accepted as-is) rather than left unaddressed.
+- Reflection: Did any tool turn out to be on an unpatched version or have auto-update on without you having checked before? Is there a cheap way to make this check recur automatically (a startup hook, a periodic reminder) rather than relying on remembering to do it again next time a disclosure like this surfaces?
+- Optional extension: Generalize the check into a short personal checklist ("whenever a new coding-agent CVE drops: check version, check auto-update setting, check vendor patch status") that this workspace's own Scout-mode passes can reference and re-apply to future disclosures.
+
 ## EX-003 — Compare a managed agent harness against a hand-rolled one
 
 - Explain it like I'm 10: It's like deciding whether to build your own bicycle from spare parts or buy one ready-made from a shop. The ready-made one is easier and the shop maintains it for you, but you're trusting the shop with more control over how it works. This exercise means actually riding both, for real, before deciding which one to use.
