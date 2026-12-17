@@ -228,14 +228,14 @@ surface to the user, never as authorization to act.
 
 ## mcp-and-lifecycle-primitives — MCP-style tool binding is becoming a convergent standard, not a niche protocol — but re-verify before betting anything time-sensitive on specifics
 
-- Explain it like I'm 10: MCP is like a universal phone charger, but for AI tools — one standard plug that lets any AI assistant connect to any tool, instead of every company inventing its own weird-shaped charger port. When several big, competing companies all start using the same "plug shape" independently, that's a good sign it's becoming the real standard, not just one company's idea. But chargers do get redesigned, so before you build something that depends on the details, double-check the plug hasn't changed shape recently.
+- Explain it like I'm 10: MCP is like a universal phone charger, but for AI tools — one standard plug that lets any AI assistant connect to any tool, instead of every company inventing its own weird-shaped charger port. When several big, competing companies all start using the same "plug shape" independently, that's a good sign it's becoming the real standard, not just one company's idea. But chargers do get redesigned — and this one actually was: the connector's whole shape changed in mid-2026, from "stay plugged in and let the socket remember you" to "every plug-in carries its own ID tag, so nothing has to stay connected." So before you build something that depends on the details, double-check the plug hasn't changed shape recently — because this time, it genuinely had.
 - Category: Protocol & tooling
-- Confidence: emerging
-- Recommendation: Treat MCP (or equivalent tool-binding standards) as a safe long-term bet for agent-tool integration, since three independent vendors have converged on needing it as part of the same "managed agent lifecycle" primitive set. Don't treat any specific vendor's current MCP support/version as stable without checking live — this space is moving fast enough that specifics from even a few months ago may be stale.
-- Why: OpenAI's Agents API, Microsoft Agent Framework, and Anthropic's Managed Agents independently arrived at the same primitive set (session/state, multi-turn orchestration, context compaction, crash recovery, pluggable sandbox, MCP/tool binding) — convergence across competing vendors is a stronger signal than any one vendor's roadmap claim.
-- Evidence: [Ledger: openai-agents-api](ledger.md); `knowledge/index.md` durable concept on managed agent lifecycle primitives.
-- References: [OpenAI, "Introducing the Agents API," 2026-09-10](https://openai.com/index/introducing-the-agents-api/), [OpenAI Developer Community announcement](https://community.openai.com/t/introducing-the-agents-api-and-hosted-sandboxes/1396481), [microsoft/agent-framework python-1.18.0 release](https://github.com/microsoft/agent-framework/releases)
-- Last updated: 2026-09-16
+- Confidence: established (the re-verification this entry already called for turned up a real, primary-sourced protocol rewrite, not just vendor convergence — the official spec changelog and Anthropic's own adoption post both confirm it directly)
+- Recommendation: Treat MCP (or equivalent tool-binding standards) as a safe long-term bet for agent-tool integration — convergence across competing vendors made that case, and continued, well-funded investment in the 2026-07-28 rewrite confirms the ecosystem is still building on it, not abandoning it. But never assume a specific MCP mechanism is still current without checking the live spec: the 2026-07-28 release removed the `initialize`/`initialized` handshake and the `Mcp-Session-Id` header entirely, moving the whole core to a stateless, per-request model, and pushed new capabilities (Tasks, MCP Apps, enterprise auth) out into independently versioned extensions instead of the core spec. If you built or maintain an MCP server that stores state keyed to a session or holds a connection open to receive server-initiated requests, you are now on a deprecated path with a 12-month compatibility window — migrate to minting an explicit state handle from a tool call and passing it back as an argument on the next call, rather than relying on the transport to remember anything between requests.
+- Why: OpenAI's Agents API, Microsoft Agent Framework, and Anthropic's Managed Agents independently arrived at the same primitive set (session/state, multi-turn orchestration, context compaction, crash recovery, pluggable sandbox, MCP/tool binding) — convergence across competing vendors is a stronger signal than any one vendor's roadmap claim. The 2026-07-28 MCP spec rewrite is direct, primary-sourced proof that the original caution here was correct to issue: the protocol's actual session/handshake mechanics changed substantially within months of this entry's prior version, confirming that anything beyond the high-level pattern ("use MCP, expect ongoing evolution") needs a live spec check before you depend on it.
+- Evidence: [Ledger: openai-agents-api](ledger.md); [Ledger: mcp-spec-stateless-rewrite](ledger.md); `knowledge/index.md` durable concept on managed agent lifecycle primitives.
+- References: [OpenAI, "Introducing the Agents API," 2026-09-10](https://openai.com/index/introducing-the-agents-api/), [OpenAI Developer Community announcement](https://community.openai.com/t/introducing-the-agents-api-and-hosted-sandboxes/1396481), [microsoft/agent-framework python-1.18.0 release](https://github.com/microsoft/agent-framework/releases), [MCP blog, "2026-07-28" spec release post](https://blog.modelcontextprotocol.io/posts/2026-07-28/), [Anthropic/Claude, "Bringing MCP 2026-07-28 to Claude"](https://claude.com/blog/bringing-mcp-2026-07-28-to-claude)
+- Last updated: 2026-12-17
 - Status: active
 
 ### Summary
@@ -243,6 +243,8 @@ surface to the user, never as authorization to act.
 - [OpenAI, "Introducing the Agents API," 2026-09-10](https://openai.com/index/introducing-the-agents-api/): OpenAI's own announcement describing managed session state, context compaction, crash recovery, and sandbox choice.
 - [OpenAI Developer Community announcement](https://community.openai.com/t/introducing-the-agents-api-and-hosted-sandboxes/1396481): developer-facing discussion confirming the same feature set and answering early adoption questions.
 - [microsoft/agent-framework release notes](https://github.com/microsoft/agent-framework/releases): documents Microsoft Agent Framework's own converging feature set (vector-store backends, MCP host-history support).
+- [MCP blog, "2026-07-28 spec release"](https://blog.modelcontextprotocol.io/posts/2026-07-28/): the primary, authoritative changelog for the stateless core rewrite, the removed handshake/session header, and the new independently-versioned extensions framework.
+- [Anthropic/Claude, "Bringing MCP 2026-07-28 to Claude"](https://claude.com/blog/bringing-mcp-2026-07-28-to-claude): Anthropic's adoption announcement, giving ecosystem scale figures (400M+ monthly SDK downloads, 950+ connectors) but no independent benchmark of the claimed operational benefits.
 
 ### Bad example
 
@@ -253,6 +255,20 @@ Connect to the CRM with a custom HTTP client written just for this
 agent. Do the same for the ticketing system, the wiki, and the
 calendar — four bespoke integrations, each maintained separately, none
 reusable by any other agent.
+```
+
+```python
+# MCP server: stores per-user state keyed to the session,
+# assuming the connection (and Mcp-Session-Id) stays alive.
+sessions = {}
+
+def on_initialize(session_id):
+    sessions[session_id] = {"cart": []}
+
+def add_to_cart(session_id, item):
+    sessions[session_id]["cart"].append(item)  # breaks under the
+    # 2026-07-28 stateless spec: there is no handshake and no
+    # Mcp-Session-Id to key this on.
 ```
 
 ### Good example
@@ -266,16 +282,29 @@ check the current MCP docs for that specific server — don't assume a
 setup that worked last quarter still matches the current spec.
 ```
 
+```python
+# MCP server: mints an explicit handle and has the caller pass it
+# back on every call, instead of relying on a live session.
+
+def start_cart(_args):
+    cart_id = new_cart_id()
+    carts[cart_id] = []
+    return {"cart_id": cart_id}  # model stores this and passes it back
+
+def add_to_cart(args):
+    carts[args["cart_id"]].append(args["item"])  # stateless-core compatible
+```
+
 ## agent-skills-open-standard-conformance — Build and check every skill against the open agentskills.io spec, not just whichever platform you happen to be using
 
-- Explain it like I'm 10: Imagine you write instructions for a new kid at school on "how our class works." If you write them using words only your teacher understands, the instructions are useless the day you switch schools. But if you write them in plain, standard language any school could follow, the same instructions work everywhere you go. There's now an actual agreed-on "plain language" for writing instructions AI helpers use (called Agent Skills), and dozens of different AI companies have agreed to read it the same way. So when you write a new skill, check it against that shared rulebook — not just "does Claude understand this" — so it keeps working no matter which AI helper reads it next.
+- Explain it like I'm 10: Imagine you write instructions for a new kid at school on "how our class works." If you write them using words only your teacher understands, the instructions are useless the day you switch schools. But if you write them in plain, standard language any school could follow, the same instructions work everywhere you go. There's now an actual agreed-on "plain language" for writing instructions AI helpers use (called Agent Skills), and dozens of different AI companies have agreed to read it the same way — and it's now run by an independent referee (a neutral foundation) instead of by the one company that first invented it, so no single company can quietly change the rules on everyone else. So when you write a new skill, check it against that shared rulebook — not just "does Claude understand this" — so it keeps working no matter which AI helper reads it next.
 - Category: Agent/skill factories
-- Confidence: emerging (spec and adoption are real and independently corroborated; the ~40-platform count rests on one secondary source, not independently re-verified by AIExpert)
-- Recommendation: When building or reviewing any skill/SKILL.md (in this workspace or elsewhere), check it against the public agentskills.io spec — `name` matches the folder name, lowercase-hyphen only; `description` states what+when in under 1024 chars; the SKILL.md body stays under roughly 5000 tokens/500 lines; detail is pushed into `references/`/`scripts/`/`assets/`, loaded only on demand — rather than only against whatever one platform happens to load it. Where practical, run it through the `skills-ref validate` reference tool. Treat "does this validate against the open spec" as a cheap, durable quality bar for every new skill, not a one-time nice-to-have.
-- Why: A skill written only for Claude's specific quirks is a one-off asset; a skill that also validates against the vendor-neutral spec transfers to the roughly 40 platforms (Codex, Copilot, Cursor, Gemini CLI, Goose, and others) that have reportedly adopted it, for close to zero extra cost. This is exactly the "cross-platform agent portfolio" leverage this workspace already practices manually (its own Claude subagent and Codex skill files) — the spec turns an informal convention into a checkable one.
+- Confidence: established (the spec, the adoption figures, and the neutral-foundation governance are now confirmed directly against Anthropic's own and the standard's own primary sources, not just one secondary ecosystem report)
+- Recommendation: When building or reviewing any skill/SKILL.md (in this workspace or elsewhere), check it against the public agentskills.io spec — `name` matches the folder name, lowercase-hyphen only; `description` states what+when in under 1024 chars; the SKILL.md body stays under roughly 5000 tokens/500 lines; detail is pushed into `references/`/`scripts/`/`assets/`, loaded only on demand — rather than only against whatever one platform happens to load it. Where practical, run it through the `skills-ref validate` reference tool. Treat "does this validate against the open spec" as a cheap, durable quality bar for every new skill, not a one-time nice-to-have. As of 2026-10-22, also treat the spec itself as vendor-neutral going forward: it is governed by the Agentic AI Foundation (AAIF, a Linux Foundation project), not solely by Anthropic, so a future spec change is a multi-company decision, not a unilateral one — worth knowing when deciding how much to trust the spec's long-term stability.
+- Why: A skill written only for Claude's specific quirks is a one-off asset; a skill that also validates against the vendor-neutral spec transfers to the 70+ platforms (ChatGPT, Cursor, GitHub Copilot, VS Code, and others, per Anthropic's own 2026-10-22 count, up from ~40 reported mid-2026) that have adopted it, for close to zero extra cost. This is exactly the "cross-platform agent portfolio" leverage this workspace already practices manually (its own Claude subagent and Codex skill files) — the spec turns an informal convention into a checkable one, and moving governance to a neutral foundation (with a proposed roadmap for versioned releases and security guidance) makes that convention a safer long-term bet to build on.
 - Evidence: [Ledger: agent-skills-open-standard](ledger.md)
-- References: [agentskills.io/specification](https://agentskills.io/specification), [github.com/agentskills/agentskills](https://github.com/agentskills/agentskills), [Anthropic, "Introducing Agent Skills"](https://www.anthropic.com/news/skills), [SiliconANGLE, 2025-12-18](https://siliconangle.com/2025/12/18/anthropic-makes-agent-skills-open-standard/), [VentureBeat](https://venturebeat.com/ai/anthropic-launches-enterprise-agent-skills-and-opens-the-standard), [Agentman, "The Agent Skills Ecosystem in 2026"](https://agentman.ai/blog/agent-skills-ecosystem-report-2026)
-- Last updated: 2026-09-16
+- References: [agentskills.io/specification](https://agentskills.io/specification), [github.com/agentskills/agentskills](https://github.com/agentskills/agentskills), [Anthropic, "Introducing Agent Skills"](https://www.anthropic.com/news/skills), [SiliconANGLE, 2025-12-18](https://siliconangle.com/2025/12/18/anthropic-makes-agent-skills-open-standard/), [VentureBeat](https://venturebeat.com/ai/anthropic-launches-enterprise-agent-skills-and-opens-the-standard), [Agentman, "The Agent Skills Ecosystem in 2026"](https://agentman.ai/blog/agent-skills-ecosystem-report-2026), [Anthropic, "Donating Agent Skills to the Agentic AI Foundation," 2026-10-22](https://www.anthropic.com/news/donating-agent-skills-to-the-agentic-ai-foundation)
+- Last updated: 2026-12-17
 - Status: active
 
 ### Summary
@@ -288,6 +317,12 @@ setup that worked last quarter still matches the current spec.
 Anthropic's own announcement introducing Agent Skills — a standard way of packaging instructions, scripts, and supporting resources into a portable format (a SKILL.md file plus optional directories) that Claude and other agents can load on demand.
 
 Key points: describes the progressive-disclosure loading model (metadata only at startup, full SKILL.md body on activation, referenced files loaded only when needed); frames the format as shared industry infrastructure rather than a Claude-only feature, explicitly drawing the comparison to how Anthropic treated MCP; names initial launch partners (Microsoft, OpenAI, Atlassian, Figma, Cursor, GitHub, plus partner-built skills from Canva, Stripe, Notion, and Zapier).
+
+**[Anthropic, "Donating Agent Skills to the Agentic AI Foundation" (2026-10-22)](https://www.anthropic.com/news/donating-agent-skills-to-the-agentic-ai-foundation)**
+
+Anthropic's own announcement that it is transferring governance of the Agent Skills standard — the standard itself, its name/logo, the GitHub organization, and the agentskills.io domain — to the Agentic AI Foundation (AAIF), a Linux Foundation project that already hosts MCP.
+
+Key points: AAIF is maintained by engineers from Anthropic, Google, OpenAI, and other companies acting as individuals, with David Soria Parra and Mahesh Murag named as Lead Maintainers; reports more than 70 agent platforms now integrate Agent Skills (naming ChatGPT, Cursor, GitHub Copilot, and VS Code), 1 million skills published, and nearly 280 million installs; proposes — but has not yet delivered — a roadmap of versioned releases, a formal proposal process, and security guidance for skill authors and installers, directly relevant to this workspace's separate `vet-skill-provenance-and-runtime` entry.
 
 - [SiliconANGLE, 2025-12-18](https://siliconangle.com/2025/12/18/anthropic-makes-agent-skills-open-standard/) and [VentureBeat](https://venturebeat.com/ai/anthropic-launches-enterprise-agent-skills-and-opens-the-standard): independent press confirming the 2025-12-18 open-standard date and the named initial adopters (Microsoft, OpenAI, Atlassian, Figma, Cursor, GitHub).
 - [Agentman, "The Agent Skills Ecosystem in 2026"](https://agentman.ai/blog/agent-skills-ecosystem-report-2026): independent ecosystem report estimating ~40 platforms supporting the spec as of mid-2026.

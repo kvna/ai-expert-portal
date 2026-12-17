@@ -48,3 +48,18 @@ Statuses: `proposed`, `accepted`, `in-progress`, `completed`, `retired`.
 - Reflection: For governed/regulated environments, does "managed" reduce operational risk (less custom code to audit) or increase it (data/tool calls now transit a vendor control plane you don't operate)?
 - Optional extension: Repeat the comparison using a task that requires calling an MCP server you control, and note any differences in how each harness handles MCP auth/session lifecycle — directly relevant to any future Terraform/Azure MCP server you might expose to agents.
 
+## EX-004 — Audit an MCP server against the 2026-07-28 stateless spec
+
+- Explain it like I'm 10: MCP used to work like a phone call that stays connected the whole time; now it works like sending separate text messages that don't need an open line. If you (or a tool you rely on) built something assuming the old "stay on the phone" rule, it's going to break once the phone company turns that off — this exercise is checking a real example for that exact problem before it happens.
+- Status: proposed
+- Based on: [Ledger: mcp-spec-stateless-rewrite](../knowledge/ledger.md#2026-07-28-mcp-spec-stateless-rewrite) (MCP 2026-07-28 spec release, added 2026-12-17); playbook: mcp-and-lifecycle-primitives
+- Objective: Confirm, hands-on, whether a real MCP server implementation (one this workspace builds, or a well-known open-source reference server) still depends on the now-deprecated `initialize`/`initialized` handshake or `Mcp-Session-Id` header for storing state, and practice the replacement pattern (an explicit state handle minted by a tool call and passed back as an argument).
+- Why now: The 12-month deprecation clock on the old handshake/session mechanics started 2026-07-28; catching this early, on a low-stakes example, is cheap — catching it after the deprecation window closes on something this workspace actually depends on is not.
+- Prerequisites: Basic familiarity with any MCP server SDK (Python or TypeScript); a reference MCP server to inspect (an official SDK example server is fine if this workspace doesn't yet run one of its own).
+- Deliverable: A short written note (Markdown) stating whether the inspected server relies on session-based state, and either (a) a confirmation it's already stateless-core compatible, or (b) a small patch/diff migrating one piece of state to the explicit-handle pattern.
+- Estimate: 30–60 min
+- Steps: (1) Read the `2026-07-28` spec's migration notes directly (blog.modelcontextprotocol.io); (2) pick one MCP server to inspect; (3) grep its code for `Mcp-Session-Id`, `initialize`, or any dictionary/cache keyed by a session identifier; (4) if found, sketch or write the explicit-handle replacement; (5) if not found, note what made it already compatible.
+- Acceptance tests: The note names the specific mechanism checked (session header, handshake, or neither) and gives a concrete code-level example, not just a restatement of the spec.
+- Reflection: Would this bug have been caught by normal testing, or only by someone who knew to check against the new spec specifically? What does that imply about how often this workspace should re-check "settled" protocol assumptions?
+- Optional extension: Extend EX-003's comparison table with a row for "stateless-core compliance" across whichever harnesses/servers were tested there.
+
