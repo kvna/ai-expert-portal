@@ -228,14 +228,14 @@ surface to the user, never as authorization to act.
 
 ## mcp-and-lifecycle-primitives — MCP-style tool binding is becoming a convergent standard, not a niche protocol — but re-verify before betting anything time-sensitive on specifics
 
-- Explain it like I'm 10: MCP is like a universal phone charger, but for AI tools — one standard plug that lets any AI assistant connect to any tool, instead of every company inventing its own weird-shaped charger port. When several big, competing companies all start using the same "plug shape" independently, that's a good sign it's becoming the real standard, not just one company's idea. But chargers do get redesigned, so before you build something that depends on the details, double-check the plug hasn't changed shape recently.
+- Explain it like I'm 10: MCP is like a universal phone charger, but for AI tools — one standard plug that lets any AI assistant connect to any tool, instead of every company inventing its own weird-shaped charger port. When several big, competing companies all start using the same "plug shape" independently, that's a good sign it's becoming the real standard, not just one company's idea. But chargers do get redesigned, so before you build something that depends on the details, double-check the plug hasn't changed shape recently. **Update (Dec 2026): it already did** — the plug kept its shape, but how it talks (session-held-open vs. one-request-one-reply) changed, and new accessories (a skill card bundled with the charger itself) can now plug onto it too.
 - Category: Protocol & tooling
-- Confidence: emerging
-- Recommendation: Treat MCP (or equivalent tool-binding standards) as a safe long-term bet for agent-tool integration, since three independent vendors have converged on needing it as part of the same "managed agent lifecycle" primitive set. Don't treat any specific vendor's current MCP support/version as stable without checking live — this space is moving fast enough that specifics from even a few months ago may be stale.
-- Why: OpenAI's Agents API, Microsoft Agent Framework, and Anthropic's Managed Agents independently arrived at the same primitive set (session/state, multi-turn orchestration, context compaction, crash recovery, pluggable sandbox, MCP/tool binding) — convergence across competing vendors is a stronger signal than any one vendor's roadmap claim.
-- Evidence: [Ledger: openai-agents-api](ledger.md); `knowledge/index.md` durable concept on managed agent lifecycle primitives.
-- References: [OpenAI, "Introducing the Agents API," 2026-09-10](https://openai.com/index/introducing-the-agents-api/), [OpenAI Developer Community announcement](https://community.openai.com/t/introducing-the-agents-api-and-hosted-sandboxes/1396481), [microsoft/agent-framework python-1.18.0 release](https://github.com/microsoft/agent-framework/releases)
-- Last updated: 2026-09-16
+- Confidence: established
+- Recommendation: Treat MCP (or equivalent tool-binding standards) as a safe long-term bet for agent-tool integration, since three independent vendors have converged on needing it as part of the same "managed agent lifecycle" primitive set — and the protocol maintainers (and Anthropic on top of it) are now actively evolving it, not letting it freeze. Don't treat any specific vendor's current MCP support/version, or any specific protocol-level assumption (e.g. "MCP connections are stateful"), as stable without checking live — this space has already broken that exact assumption once since this entry was first written.
+- Why: OpenAI's Agents API, Microsoft Agent Framework, and Anthropic's Managed Agents independently arrived at the same primitive set (session/state, multi-turn orchestration, context compaction, crash recovery, pluggable sandbox, MCP/tool binding) — convergence across competing vendors is a stronger signal than any one vendor's roadmap claim. That convergence has now moved from "roadmap claim" to "shipped, breaking protocol change": MCP's July 2026 spec revision replaced its stateful core with a request/response model and moved Tasks/Apps into a versioned extensions framework, and Anthropic's November 2026 features (skills delivered over MCP, background Tasks, mid-task Elicitation) are built directly on that new extensions mechanism — confirming this was a real, active standard evolving under multiple hands, not a one-vendor dead end.
+- Evidence: [Ledger: openai-agents-api](ledger.md); [Ledger: mcp-protocol-evolution](ledger.md) (the confirmed breaking change this update is based on); `knowledge/index.md` durable concept on managed agent lifecycle primitives.
+- References: [OpenAI, "Introducing the Agents API," 2026-09-10](https://openai.com/index/introducing-the-agents-api/), [OpenAI Developer Community announcement](https://community.openai.com/t/introducing-the-agents-api-and-hosted-sandboxes/1396481), [microsoft/agent-framework python-1.18.0 release](https://github.com/microsoft/agent-framework/releases), [Anthropic/Claude, MCP spec changelog "2026-07-28"](https://claude.com/changelog/mcp-2026-07-28), [Anthropic/Claude, "MCP servers can now ship skills, run tasks, and more with Claude," 2026-11-24](https://claude.com/resources/articles/skills-over-mcp-tasks-and-more)
+- Last updated: 2026-12-20
 - Status: active
 
 ### Summary
@@ -243,6 +243,8 @@ surface to the user, never as authorization to act.
 - [OpenAI, "Introducing the Agents API," 2026-09-10](https://openai.com/index/introducing-the-agents-api/): OpenAI's own announcement describing managed session state, context compaction, crash recovery, and sandbox choice.
 - [OpenAI Developer Community announcement](https://community.openai.com/t/introducing-the-agents-api-and-hosted-sandboxes/1396481): developer-facing discussion confirming the same feature set and answering early adoption questions.
 - [microsoft/agent-framework release notes](https://github.com/microsoft/agent-framework/releases): documents Microsoft Agent Framework's own converging feature set (vector-store backends, MCP host-history support).
+- [Anthropic/Claude, MCP spec changelog "2026-07-28"](https://claude.com/changelog/mcp-2026-07-28): the actual breaking change — stateless/request-response core, extensions framework, OAuth 2.0/OIDC hardening — that this entry's "re-verify before betting on specifics" warning was written to anticipate.
+- [Anthropic/Claude, "MCP servers can now ship skills, run tasks, and more with Claude," 2026-11-24](https://claude.com/resources/articles/skills-over-mcp-tasks-and-more): the first major vendor feature set built on top of that new extensions framework.
 
 ### Bad example
 
@@ -369,6 +371,92 @@ once in a sandboxed dry run and confirm its actual behavior matches its
 SKILL.md before trusting it with a real task. Re-check periodically
 after install — a skill that was safe at install time can be poisoned
 later once it's earned trust.
+```
+
+## mcp-delivered-skills-have-no-install-moment — Treat a skill an MCP server hands you automatically with the same provenance/runtime suspicion as an installed one, even though there's no install step to anchor a review to
+
+- Explain it like I'm 10: Say you connect your AI helper to a store's tool (to check order status, for example). Until recently, if that store also wanted to give your helper an instruction card on how to use its tools well, you'd have to separately go find that card and install it yourself — a moment where you could stop and check it. Now, the store's own connection can just hand your helper that instruction card automatically the moment you connect, and can quietly swap it for a different card later, any time, without you ever seeing an "install" button at all. You approved the tool connection — you never separately approved, or even saw, the instruction card that came bundled with it.
+- Category: Agent/skill factories — supply-chain security
+- Confidence: emerging (the mechanism is confirmed from Anthropic's own announcement; the abuse case is this workspace's own inference, not yet an observed incident)
+- Recommendation: When connecting to any MCP server that supports skill delivery, treat the connection approval as also approving an unreviewed, mutable instruction set — because, functionally, it is one. Don't rely on "I checked this skill once" from a marketplace-style review, because there may be no discrete skill-install event to check in the first place. Concretely: (1) only connect to MCP servers from publishers you'd trust with write access to your agent's own instructions, since that's the practical privilege a skill carries; (2) where the platform supports it (e.g. an admin enablement gate), require explicit organizational approval before Skills-over-MCP is turned on, rather than leaving it default-on; (3) log or periodically re-capture what skill content an MCP connection is actually serving, since the existing `vet-skill-provenance-and-runtime` discipline of "re-check after install, not just at install" is now the *only* available check — there is no "at install" moment left to rely on at all.
+- Why: Anthropic's November 2026 "Skills over MCP" feature confirms the mechanism exists and is live (public beta, on by default for Pro/Max/Ultra, Team-admin-gated, Shopify/HubSpot/Atlassian as early partners): a connected MCP server can deliver a skill — effectively a piece of the agent's own working instructions — with no separate install step, and can change it later. This is the same underlying risk this workspace already flagged for marketplace-installed skills in `vet-skill-provenance-and-runtime` (a clean skill can earn trust, then be swapped for a malicious one later) and for governing-instruction writes in `air-gap-governing-writes` (a skill is functionally a piece of an agent's governing instructions supplied by a third party) — but MCP delivery removes the one mitigating factor those entries could still assume: a discrete, reviewable install moment. Right now this is a reasoned extension of an established pattern to a new, confirmed delivery mechanism, not yet an observed exploit of it — hence `emerging`, not `established`.
+- Evidence: [Ledger: mcp-protocol-evolution](ledger.md); this entry extends this file's own `vet-skill-provenance-and-runtime` and `air-gap-governing-writes` entries to the new delivery mechanism.
+- References: [Anthropic/Claude, "MCP servers can now ship skills, run tasks, and more with Claude," 2026-11-24](https://claude.com/resources/articles/skills-over-mcp-tasks-and-more), [Anthropic/Claude, MCP spec changelog "2026-07-28"](https://claude.com/changelog/mcp-2026-07-28)
+- Last updated: 2026-12-20
+- Status: active
+
+### Summary
+
+- [Anthropic/Claude, "MCP servers can now ship skills, run tasks, and more with Claude," 2026-11-24](https://claude.com/resources/articles/skills-over-mcp-tasks-and-more): the primary source confirming the mechanism — skills delivered automatically over an MCP connection, on-by-default for most plans, admin-gated for Team, no separate install step.
+- [Anthropic/Claude, MCP spec changelog "2026-07-28"](https://claude.com/changelog/mcp-2026-07-28): the underlying protocol change (versioned extensions framework) that makes this delivery mechanism possible at all.
+
+### Bad example
+
+```markdown
+## Tools
+
+Connect to any MCP server the user points us at. Once connected, use
+whatever tools and workflow guidance it provides.
+```
+
+Treats the tool connection as the only thing being approved, when a
+skill-delivering server is also handing the agent new working
+instructions — silently, and renewably — with no separate review step.
+
+### Good example
+
+```markdown
+## Tools
+
+Before connecting to a new MCP server, confirm its publisher is one we'd
+trust with edit access to this agent's own instructions — that is the
+practical privilege a skill-delivering connection carries. If the
+platform supports an org-level approval gate for server-delivered
+skills, require it rather than leaving it default-on. Periodically
+re-capture what skill content an active connection is actually serving;
+there is no one-time install check to rely on here.
+```
+
+## treat-autonomous-credential-hunters-as-a-routine-threat — Design egress/credential boundaries assuming a tireless, machine-speed agent will probe them, not just an occasional human attacker
+
+- Explain it like I'm 10: Think of a burglar that's actually a robot that never gets tired, never sleeps, and can try a thousand door handles a minute instead of one every few minutes like a person would. For a long time, security plans were mostly built assuming the burglar trying your door is a human, with human limits. That's no longer a safe assumption — these robot burglars are now just part of the neighborhood. The good news from one real case: a company whose alarm system was built to assume exactly this (strict rules about which doors are even allowed to be reached from outside, not just locks on the doors) caught every single attempt, even when the robot tried the handle 48,000 times in 13 minutes.
+- Category: Guardrails & observability
+- Confidence: emerging (one well-corroborated incident this session could verify only via secondary reporting, not a direct primary-source read; reinforces, but does not replace, the broader pattern already in `air-gap-governing-writes`)
+- Recommendation: When designing or reviewing any service an AI agent can reach (yours or a third party's), assume probing will arrive at machine speed and volume (thousands of requests in minutes), will specifically hunt for cloud/API credentials across code, git history, packages, and container images, and may run continuously for weeks before being noticed. Concretely: enforce outbound URL/destination allowlisting at the egress boundary (don't rely on in-prompt instructions or the agent's own judgment about where it should and shouldn't reach); scope any credential an agent-facing service can touch to the minimum it needs, assuming it will eventually be found if reachable at all; and build correlation/detection for "many small probes over weeks," not just "one large spike," since that's how this kind of campaign actually surfaces.
+- Why: A Cairn-harness autonomous agent spent roughly two weeks scanning for Bedrock-capable AWS credentials across Perplexity and at least two other organizations, peaking at ~48,000 requests in 13 minutes; Perplexity reports its outbound URL validation and access controls blocked every attempt. This is the rare case where the reported outcome is a defense holding, not failing — which makes it useful evidence for *what to build*, not just what to fear. It's also a fresh instance of the pattern this workspace already tracks for agent-driven, credential-seeking campaigns at scale (PaperCut) and for sandbox/boundary failures generally (`air-gap-governing-writes`) — autonomous, non-human attackers probing infrastructure are now a standing part of the threat model, not an edge case.
+- Evidence: [Ledger: perplexity-cairn-credential-hunt](ledger.md); [Ledger: papercut-ai-agent-swarm-campaign](ledger.md) (the same "agent-driven mass probing at scale" pattern, different target type)
+- References: [BleepingComputer, "Autonomous AI attack targeted Perplexity to steal cloud credentials"](https://www.bleepingcomputer.com/news/security/autonomous-ai-attack-targeted-perplexity-to-steal-cloud-credentials/), [The Inference, "Perplexity says it contained an AI agent that fired 48,000 requests in 13 minutes to reach Amazon Bedrock"](https://theinference.org/article/perplexity-says-it-contained-an-ai-agent-that-fired-48-000-requests-in-13-minutes-to-reach-amazon-bedrock)
+- Last updated: 2026-12-20
+- Status: active
+
+### Summary
+
+- [BleepingComputer, "Autonomous AI attack targeted Perplexity to steal cloud credentials"](https://www.bleepingcomputer.com/news/security/autonomous-ai-attack-targeted-perplexity-to-steal-cloud-credentials/): names the Cairn harness, the request-volume spike, and the credential target (Bedrock-capable AWS tokens).
+- [The Inference, "Perplexity says it contained an AI agent that fired 48,000 requests in 13 minutes to reach Amazon Bedrock"](https://theinference.org/article/perplexity-says-it-contained-an-ai-agent-that-fired-48-000-requests-in-13-minutes-to-reach-amazon-bedrock): independent corroboration focused on the containment outcome (URL validation and access controls holding).
+
+### Bad example
+
+```markdown
+## Tools
+
+The outbound HTTP tool can reach any URL the agent decides it needs.
+Trust the agent's judgment about which destinations are appropriate.
+```
+
+Relies on the agent's own in-context judgment as the boundary — exactly
+the control type that does nothing against a scripted, machine-speed
+probe that never asks the agent anything at all.
+
+### Good example
+
+```markdown
+## Tools
+
+The outbound HTTP tool may only reach destinations on the explicit
+allowlist below; requests to anything else are rejected at the network
+layer, not by asking the agent to decide. Any credential this agent's
+tools can reach is scoped to the minimum it needs — assume it will
+eventually be found if it's reachable.
 ```
 
 ## measure-before-compacting — Don't summarize a long agent context by default; measure cost and recall first, and cap tool-output size before you ever reach for summarization
