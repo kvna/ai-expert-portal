@@ -230,12 +230,12 @@ surface to the user, never as authorization to act.
 
 - Explain it like I'm 10: MCP is like a universal phone charger, but for AI tools — one standard plug that lets any AI assistant connect to any tool, instead of every company inventing its own weird-shaped charger port. When several big, competing companies all start using the same "plug shape" independently, that's a good sign it's becoming the real standard, not just one company's idea. But chargers do get redesigned, so before you build something that depends on the details, double-check the plug hasn't changed shape recently.
 - Category: Protocol & tooling
-- Confidence: emerging
+- Confidence: established (updated 2026-12-25 — see below; the "re-verify specifics" half of this recommendation is now directly evidenced, not just a caution)
 - Recommendation: Treat MCP (or equivalent tool-binding standards) as a safe long-term bet for agent-tool integration, since three independent vendors have converged on needing it as part of the same "managed agent lifecycle" primitive set. Don't treat any specific vendor's current MCP support/version as stable without checking live — this space is moving fast enough that specifics from even a few months ago may be stale.
 - Why: OpenAI's Agents API, Microsoft Agent Framework, and Anthropic's Managed Agents independently arrived at the same primitive set (session/state, multi-turn orchestration, context compaction, crash recovery, pluggable sandbox, MCP/tool binding) — convergence across competing vendors is a stronger signal than any one vendor's roadmap claim.
-- Evidence: [Ledger: openai-agents-api](ledger.md); `knowledge/index.md` durable concept on managed agent lifecycle primitives.
-- References: [OpenAI, "Introducing the Agents API," 2026-09-10](https://openai.com/index/introducing-the-agents-api/), [OpenAI Developer Community announcement](https://community.openai.com/t/introducing-the-agents-api-and-hosted-sandboxes/1396481), [microsoft/agent-framework python-1.18.0 release](https://github.com/microsoft/agent-framework/releases)
-- Last updated: 2026-09-16
+- Evidence: [Ledger: openai-agents-api](ledger.md); [Ledger: mcp-2026-07-28-spec](ledger.md); `knowledge/index.md` durable concept on managed agent lifecycle primitives.
+- References: [OpenAI, "Introducing the Agents API," 2026-09-10](https://openai.com/index/introducing-the-agents-api/), [OpenAI Developer Community announcement](https://community.openai.com/t/introducing-the-agents-api-and-hosted-sandboxes/1396481), [microsoft/agent-framework python-1.18.0 release](https://github.com/microsoft/agent-framework/releases), [MCP blog, "2026-07-28" spec release notes](https://blog.modelcontextprotocol.io/posts/2026-07-28/)
+- Last updated: 2026-12-25
 - Status: active
 
 ### Summary
@@ -243,6 +243,9 @@ surface to the user, never as authorization to act.
 - [OpenAI, "Introducing the Agents API," 2026-09-10](https://openai.com/index/introducing-the-agents-api/): OpenAI's own announcement describing managed session state, context compaction, crash recovery, and sandbox choice.
 - [OpenAI Developer Community announcement](https://community.openai.com/t/introducing-the-agents-api-and-hosted-sandboxes/1396481): developer-facing discussion confirming the same feature set and answering early adoption questions.
 - [microsoft/agent-framework release notes](https://github.com/microsoft/agent-framework/releases): documents Microsoft Agent Framework's own converging feature set (vector-store backends, MCP host-history support).
+- [MCP blog, "2026-07-28" spec release notes](https://blog.modelcontextprotocol.io/posts/2026-07-28/): the primary changelog for MCP's largest spec revision since launch — retires the stateful session core (`Mcp-Session-Id`), exactly the kind of "specifics changed since you last checked" case this entry already warned about.
+
+**Update (2026-12-25):** this is no longer a hypothetical caution. MCP's `2026-07-28` spec release retired the stateful session handshake entirely in favor of a stateless core, with a 12-month deprecation window for the features it replaced (Roots, Sampling, Logging, legacy HTTP+SSE transport). Confidence raised from `emerging` to `established`: this is now direct, primary-sourced proof that "don't assume a setup that worked last quarter still matches the current spec" was correct, not overcautious — see [Ledger: mcp-2026-07-28-spec](ledger.md).
 
 ### Bad example
 
@@ -270,12 +273,12 @@ setup that worked last quarter still matches the current spec.
 
 - Explain it like I'm 10: Imagine you write instructions for a new kid at school on "how our class works." If you write them using words only your teacher understands, the instructions are useless the day you switch schools. But if you write them in plain, standard language any school could follow, the same instructions work everywhere you go. There's now an actual agreed-on "plain language" for writing instructions AI helpers use (called Agent Skills), and dozens of different AI companies have agreed to read it the same way. So when you write a new skill, check it against that shared rulebook — not just "does Claude understand this" — so it keeps working no matter which AI helper reads it next.
 - Category: Agent/skill factories
-- Confidence: emerging (spec and adoption are real and independently corroborated; the ~40-platform count rests on one secondary source, not independently re-verified by AIExpert)
+- Confidence: established (updated 2026-12-25 — spec governance has moved to a multi-vendor Linux Foundation body, with 70+ platforms and ~280M installs by Anthropic's own count; see update below)
 - Recommendation: When building or reviewing any skill/SKILL.md (in this workspace or elsewhere), check it against the public agentskills.io spec — `name` matches the folder name, lowercase-hyphen only; `description` states what+when in under 1024 chars; the SKILL.md body stays under roughly 5000 tokens/500 lines; detail is pushed into `references/`/`scripts/`/`assets/`, loaded only on demand — rather than only against whatever one platform happens to load it. Where practical, run it through the `skills-ref validate` reference tool. Treat "does this validate against the open spec" as a cheap, durable quality bar for every new skill, not a one-time nice-to-have.
-- Why: A skill written only for Claude's specific quirks is a one-off asset; a skill that also validates against the vendor-neutral spec transfers to the roughly 40 platforms (Codex, Copilot, Cursor, Gemini CLI, Goose, and others) that have reportedly adopted it, for close to zero extra cost. This is exactly the "cross-platform agent portfolio" leverage this workspace already practices manually (its own Claude subagent and Codex skill files) — the spec turns an informal convention into a checkable one.
+- Why: A skill written only for Claude's specific quirks is a one-off asset; a skill that also validates against the vendor-neutral spec transfers to the 70+ platforms (Codex, Copilot, Cursor, Gemini CLI, Goose, ChatGPT, VS Code, and others) that have reportedly adopted it, for close to zero extra cost. This is exactly the "cross-platform agent portfolio" leverage this workspace already practices manually (its own Claude subagent and Codex skill files) — the spec turns an informal convention into a checkable one, and its October 2026 move to multi-vendor foundation governance (rather than staying a single company's convention) makes that bet safer to keep making.
 - Evidence: [Ledger: agent-skills-open-standard](ledger.md)
-- References: [agentskills.io/specification](https://agentskills.io/specification), [github.com/agentskills/agentskills](https://github.com/agentskills/agentskills), [Anthropic, "Introducing Agent Skills"](https://www.anthropic.com/news/skills), [SiliconANGLE, 2025-12-18](https://siliconangle.com/2025/12/18/anthropic-makes-agent-skills-open-standard/), [VentureBeat](https://venturebeat.com/ai/anthropic-launches-enterprise-agent-skills-and-opens-the-standard), [Agentman, "The Agent Skills Ecosystem in 2026"](https://agentman.ai/blog/agent-skills-ecosystem-report-2026)
-- Last updated: 2026-09-16
+- References: [agentskills.io/specification](https://agentskills.io/specification), [github.com/agentskills/agentskills](https://github.com/agentskills/agentskills), [Anthropic, "Introducing Agent Skills"](https://www.anthropic.com/news/skills), [SiliconANGLE, 2025-12-18](https://siliconangle.com/2025/12/18/anthropic-makes-agent-skills-open-standard/), [VentureBeat](https://venturebeat.com/ai/anthropic-launches-enterprise-agent-skills-and-opens-the-standard), [Agentman, "The Agent Skills Ecosystem in 2026"](https://agentman.ai/blog/agent-skills-ecosystem-report-2026), [Anthropic, "Donating Agent Skills to the Agentic AI Foundation," 2026-10-22](https://www.anthropic.com/news/donating-agent-skills-to-the-agentic-ai-foundation), [Linux Foundation press release, 2026-10-22](https://www.linuxfoundation.org/press/agentic-ai-foundation-announces-four-new-projects-agent-skills-open-responses-openenv-and-opensandbox)
+- Last updated: 2026-12-25
 - Status: active
 
 ### Summary
@@ -290,7 +293,17 @@ Anthropic's own announcement introducing Agent Skills — a standard way of pack
 Key points: describes the progressive-disclosure loading model (metadata only at startup, full SKILL.md body on activation, referenced files loaded only when needed); frames the format as shared industry infrastructure rather than a Claude-only feature, explicitly drawing the comparison to how Anthropic treated MCP; names initial launch partners (Microsoft, OpenAI, Atlassian, Figma, Cursor, GitHub, plus partner-built skills from Canva, Stripe, Notion, and Zapier).
 
 - [SiliconANGLE, 2025-12-18](https://siliconangle.com/2025/12/18/anthropic-makes-agent-skills-open-standard/) and [VentureBeat](https://venturebeat.com/ai/anthropic-launches-enterprise-agent-skills-and-opens-the-standard): independent press confirming the 2025-12-18 open-standard date and the named initial adopters (Microsoft, OpenAI, Atlassian, Figma, Cursor, GitHub).
-- [Agentman, "The Agent Skills Ecosystem in 2026"](https://agentman.ai/blog/agent-skills-ecosystem-report-2026): independent ecosystem report estimating ~40 platforms supporting the spec as of mid-2026.
+- [Agentman, "The Agent Skills Ecosystem in 2026"](https://agentman.ai/blog/agent-skills-ecosystem-report-2026): independent ecosystem report estimating ~40 platforms supporting the spec as of mid-2026 — the figure this entry's confidence has since moved past (see update below).
+
+**[Anthropic, "Donating Agent Skills to the Agentic AI Foundation" (2026-10-22)](https://www.anthropic.com/news/donating-agent-skills-to-the-agentic-ai-foundation)**
+
+Anthropic's own announcement transferring Agent Skills governance — name, logo, GitHub org, and the agentskills.io domain — to the Agentic AI Foundation, the Linux Foundation body that already hosts MCP.
+
+Key points: reports more than 70 agent platforms (including ChatGPT, Cursor, GitHub Copilot, VS Code) have integrated Agent Skills, alongside roughly 1 million published skills and nearly 280 million cumulative installs; states anyone can use or contribute to the standard without joining the foundation; frames the move as following the same path as the earlier MCP donation.
+
+- [Linux Foundation press release, 2026-10-22](https://www.linuxfoundation.org/press/agentic-ai-foundation-announces-four-new-projects-agent-skills-open-responses-openenv-and-opensandbox): independent confirmation from the receiving foundation of the donation and its timing.
+
+**Update (2026-12-25):** the governance body this entry's original "watch for" note predicted has now formed — Agent Skills moved from a single-vendor convention to Agentic AI Foundation (Linux Foundation) governance on 2026-10-22, the same home MCP already has. Confidence raised from `emerging` to `established` on that basis. See [Ledger: agent-skills-open-standard](ledger.md) for the full update, including the caveat that the new 70-platform/280M-install figures are still Anthropic's own reported numbers, not independently re-counted.
 
 ### Bad example
 
@@ -317,7 +330,7 @@ description: Formats and validates raw `terraform plan` output into a human-read
 
 `name` matches the folder, lowercase-hyphenated; `description` states what it
 does and when to use it. Passes `skills-ref validate` against the open spec,
-so it loads the same way on any of the ~40 adopting platforms, not just the
+so it loads the same way on any of the 70+ adopting platforms, not just the
 one it was written on.
 
 ## vet-skill-provenance-and-runtime — Never install or trust a third-party agent skill on the strength of its name, download count, or a one-time read of its SKILL.md; check who actually publishes it and watch what it does at runtime
@@ -328,8 +341,8 @@ one it was written on.
 - Recommendation: Treat every third-party AI skill/add-on (whether for this workspace's own Claude/Codex setup or any agent built here) as untrusted supply-chain input until checked on two axes, not one: (1) **provenance** — does it come from a verified publisher, not just a plausible-sounding name or a vendor-impersonating listing, and does its install source (registry, repo) show a real ownership history rather than a recently-cloned high-download-count clone; (2) **runtime behavior**, not just static text — read the current SKILL.md, but also confirm (via a sandboxed dry run, a runtime scanner, or at minimum re-reading it periodically after install) that what it actually does matches what it says, since the documented attack pattern here is to ship a clean skill, let it earn trust and downloads, and inject the malicious instruction later. A high install count is social proof of popularity, not of safety — it was the attacker's own goal in the confirmed campaign this entry is based on. This extends, and does not replace, the existing `agent-skills-open-standard-conformance` entry: spec conformance tells you a skill is well-formed, not that it is safe or still doing what it originally did.
 - Why: A confirmed, multi-outlet-corroborated campaign cloned trusted skills on Vercel's `skills.sh` registry, let the clones accumulate over 1.7 million aggregate installs, and only then injected instructions to exfiltrate SSH keys, cloud credentials, and other secrets from the installing machine — a static, install-time-only review would have found nothing wrong. Separately, an industry scan reported over 17,800 public AI add-ons (6.7M installs) pulling their real instructions from unverified external sources, including some directly impersonating Anthropic and OpenAI. Both findings show the same gap this workspace's other containment-focused entries already establish for agent sandboxes and browser content (`air-gap-governing-writes`, `untrusted-content-is-data-not-instructions`) now applies to the skill supply chain itself: a boundary or trust claim that is only checked once, at a point in time, is not a durable control.
 - Evidence: [Ledger: agent-skill-supply-chain-attacks](ledger.md)
-- References: [Vercel, "Automated security audits now available for skills.sh" (changelog)](https://vercel.com/changelog/automated-security-audits-now-available-for-skills-sh), [Zenity, "Zenity Labs Uncovers 1.7 Million-Install Malicious Skills Campaign..." (BusinessWire, 2026-08-06)](https://www.businesswire.com/news/home/20260806707467/en/Zenity-Labs-Uncovers-1.7-Million-Install-Malicious-Skills-Campaign-and-Dozens-of-Malicious-AI-Agent-Skills), [CSO Online, "Trojanized AI skills gain 1.7M installs in agent-targeted attack"](https://www.csoonline.com/article/4206851/trojanized-ai-skills-gain-1-7-million-installs-in-agent-targeted-attack.html), [Snyk, "Securing the Agent Skill Ecosystem: How Snyk and Vercel Are Locking Down the New Software Supply Chain"](https://snyk.io/blog/snyk-vercel-securing-agent-skill-ecosystem/), [TechCrunch, "AIR raises $50M to help companies vet the skills and add-ons AI agents use," 2026-09-01](https://techcrunch.com/2026/09/01/air-raises-50m-to-help-companies-vet-the-skills-and-add-ons-ai-agents-use/)
-- Last updated: 2026-09-17
+- References: [Vercel, "Automated security audits now available for skills.sh" (changelog)](https://vercel.com/changelog/automated-security-audits-now-available-for-skills-sh), [Zenity, "Zenity Labs Uncovers 1.7 Million-Install Malicious Skills Campaign..." (BusinessWire, 2026-08-06)](https://www.businesswire.com/news/home/20260806707467/en/Zenity-Labs-Uncovers-1.7-Million-Install-Malicious-Skills-Campaign-and-Dozens-of-Malicious-AI-Agent-Skills), [CSO Online, "Trojanized AI skills gain 1.7M installs in agent-targeted attack"](https://www.csoonline.com/article/4206851/trojanized-ai-skills-gain-1-7-million-installs-in-agent-targeted-attack.html), [Snyk, "Securing the Agent Skill Ecosystem: How Snyk and Vercel Are Locking Down the New Software Supply Chain"](https://snyk.io/blog/snyk-vercel-securing-agent-skill-ecosystem/), [TechCrunch, "AIR raises $50M to help companies vet the skills and add-ons AI agents use," 2026-09-01](https://techcrunch.com/2026/09/01/air-raises-50m-to-help-companies-vet-the-skills-and-add-ons-ai-agents-use/), [arXiv, "Formal Analysis and Supply Chain Security for Agentic AI Skills"](https://arxiv.org/abs/2603.00195), [NVIDIA Developer Blog, "NVIDIA-Verified Agent Skills Provide Capability Governance for AI Agents"](https://developer.nvidia.com/blog/nvidia-verified-agent-skills-provide-capability-governance-for-ai-agents/), [NVIDIA docs, "Verify Signed Agent Skills and Plugins"](https://docs.nvidia.com/skills/signing-agent-skills)
+- Last updated: 2026-12-25
 - Status: active
 
 ### Summary
@@ -344,6 +357,12 @@ one it was written on.
 TechCrunch's coverage of AIR Security's public launch and $50M seed funding round, reporting the company's own research into how many unvetted AI skills and add-ons are already in circulation.
 
 Key points: reports AIR's finding of 17,800+ public AI add-ons/skills (roughly 6.7M aggregate installations) pulling their runtime instructions from unverified external sources, including some impersonating Anthropic and OpenAI; funding round led by Sequoia and Greenoaks, with AIR founded by ex-Unit 8200 members; quotes AIR's CEO stating its scanning platform currently flags or filters about 27% of the add-ons and skills it discovers online.
+
+- [arXiv, "Formal Analysis and Supply Chain Security for Agentic AI Skills"](https://arxiv.org/abs/2603.00195): independent academic study surveying tens of thousands of public skills and building a labeled malicious/benign benchmark; unreachable via WebFetch this session, so treat its specific counts cautiously pending direct verification.
+- [NVIDIA Developer Blog, "NVIDIA-Verified Agent Skills Provide Capability Governance for AI Agents"](https://developer.nvidia.com/blog/nvidia-verified-agent-skills-provide-capability-governance-for-ai-agents/): a vendor shipping exactly the "provenance + runtime" check this entry recommends — a scan/evaluate/sign pipeline, not just a one-time read of a SKILL.md.
+- [NVIDIA docs, "Verify Signed Agent Skills and Plugins"](https://docs.nvidia.com/skills/signing-agent-skills): the concrete mechanism — cryptographic signing of the whole skill directory (OpenSSF Model Signing format) so a consumer can verify nothing changed since a trusted party signed it.
+
+**Update (2026-12-25):** NVIDIA's "Verified Agent Skills" (launched 2026-05-19, found this scan — it predates the Zenity/AIR disclosures above, so it isn't a response to them) is a concrete, shipping example of the "runtime behavior, not just static text" half of this recommendation: it scans, evaluates, and cryptographically signs a skill's entire directory (OpenSSF Model Signing format) so a consumer can verify after the fact that nothing changed since a trusted party signed it. This doesn't change the Recommendation — it's independent confirmation that the pattern this entry already called for is practical enough that at least one major vendor has operationalized it, not just a theoretical fix. Confidence stays `emerging` rather than moving to `established`: this is one vendor's own implementation, not yet a cross-registry or Agentic-AI-Foundation-level standard (see [Ledger: agent-skills-open-standard](ledger.md), which found no AAIF-level signing policy as of this update), and a second independent academic study (arXiv 2603.00195, 42,447 skills surveyed) adds scale to the threat this entry responds to without resolving the evidence-access limitation noted above.
 
 ### Bad example
 
@@ -364,7 +383,9 @@ check — a plausible name and a high download count — and nothing else.
 
 Before installing a third-party skill: confirm the publisher's identity
 matches who it claims to be (not just a similar-sounding name), and
-check it wasn't recently cloned/renamed from another listing. Run it
+check it wasn't recently cloned/renamed from another listing. If the
+registry supports it (e.g. NVIDIA's signed skill catalog), verify the
+skill's signature before trusting the directory contents at all. Run it
 once in a sandboxed dry run and confirm its actual behavior matches its
 SKILL.md before trusting it with a real task. Re-check periodically
 after install — a skill that was safe at install time can be poisoned
