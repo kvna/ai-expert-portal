@@ -48,3 +48,18 @@ Statuses: `proposed`, `accepted`, `in-progress`, `completed`, `retired`.
 - Reflection: For governed/regulated environments, does "managed" reduce operational risk (less custom code to audit) or increase it (data/tool calls now transit a vendor control plane you don't operate)?
 - Optional extension: Repeat the comparison using a task that requires calling an MCP server you control, and note any differences in how each harness handles MCP auth/session lifecycle — directly relevant to any future Terraform/Azure MCP server you might expose to agents.
 
+## EX-004 — Add a `stop_reason` guard to every structured-output call site
+
+- Explain it like I'm 10: Imagine your robot helper used to promise "I'll always hand you a perfectly shaped box." It just quietly stopped promising that. This exercise is teaching yourself to always peek in the box before using what's inside, instead of trusting the old promise — and proving to yourself, on purpose, that an unshaped box really can show up.
+- Status: proposed
+- Based on: [Ledger: claude-opus-sonnet-5-6](../knowledge/ledger.md#claude-opus-sonnet-5-6); playbook `structured-outputs-check-stop-reason`
+- Objective: Build the habit (and a reusable code pattern) of checking `stop_reason` before trusting any structured/JSON or strict-tool-use response from Claude, instead of assuming the schema always matches — and see the failure mode fire for real, not just read about it.
+- Why now: Anthropic's own documentation confirms Opus 5.6, Sonnet 5.6, and later models can return `stop_reason: "schema_enforcement_failed"` (billed, HTTP 200, possibly empty content) instead of a guaranteed schema match — a silent failure mode that's easy to miss until it hits in production.
+- Prerequisites: An Anthropic API key with access to a model later than Claude 5.5 (e.g. claude-opus-5-6 or claude-sonnet-5-6); basic familiarity with the Messages API and `output_config.format`.
+- Deliverable: A small script (any language) with (a) a normal structured-output call that succeeds and parses correctly, (b) a deliberately unsatisfiable recursive schema (per Anthropic's own documented test case) that reliably triggers `schema_enforcement_failed`, and (c) a reusable guard function that checks `stop_reason` before parsing and raises/logs cleanly on anything other than `end_turn`/`tool_use`.
+- Estimate: 30–60 min
+- Steps: (1) Read Anthropic's Structured Outputs and Troubleshooting docs; (2) write the normal success-path call; (3) write the deliberate-failure call using the documented self-referential schema (`{"type":"object","properties":{"next":{"$ref":"#"}},"required":["next"],"additionalProperties":false}`); (4) confirm it returns `schema_enforcement_failed`; (5) extract the stop_reason check into a small reusable guard function; (6) run both calls through the guard and confirm it behaves correctly on both.
+- Acceptance tests: The deliberate-failure call actually returns `stop_reason: "schema_enforcement_failed"` (not some other error); the guard function correctly accepts the success case and rejects/flags the failure case without crashing on unexpected content.
+- Reflection: Where else in any agent code you've written (in this workspace or elsewhere) did you assume an API-level guarantee without checking it in code? What's the cost difference between catching this in a 30-minute exercise versus in production?
+- Optional extension: Wrap the guard as a small reusable helper/decorator and propose it as a durable addition to this workspace's own agent-building reference material — a concrete instance of the "durable assets over one-off scripts" leverage principle.
+
