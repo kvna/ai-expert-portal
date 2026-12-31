@@ -48,3 +48,18 @@ Statuses: `proposed`, `accepted`, `in-progress`, `completed`, `retired`.
 - Reflection: For governed/regulated environments, does "managed" reduce operational risk (less custom code to audit) or increase it (data/tool calls now transit a vendor control plane you don't operate)?
 - Optional extension: Repeat the comparison using a task that requires calling an MCP server you control, and note any differences in how each harness handles MCP auth/session lifecycle — directly relevant to any future Terraform/Azure MCP server you might expose to agents.
 
+## EX-004 — Audit an MCP integration against the 2026-07-28 stateless-core spec
+
+- Explain it like I'm 10: The universal AI-tool "charger plug" (MCP) got redesigned partway through this year, from a style that needs to stay plugged in and talking the whole time to a style that just asks a quick question and gets an answer. This exercise is checking one of your own tool connections to see if it still assumes the old, always-plugged-in style — and fixing it if so.
+- Status: proposed
+- Based on: [Ledger: mcp-2026-07-28-stateless-spec](../knowledge/ledger.md#2026-0711-mcp-2026-07-28-stateless-spec---mcps-2026-07-28-revision-breaks-from-stateful-sessions-to-a-requestresponse-core-release-governance-also-changed-in-november); playbook: `mcp-and-lifecycle-primitives`
+- Objective: Confirm, hands-on, whether any MCP server or client this workspace uses (or any you maintain elsewhere) relies on assumptions the 2026-07-28 spec revision broke — persistent server-side session state, in particular — rather than trusting that "it still works" means "it matches the current spec."
+- Why now: The spec changed five months before this workspace's playbook first warned to re-check MCP specifics live, and the gap was only closed this scan. A live client/server could still be running against stale assumptions without any visible symptom until a server you depend on actually drops support for the old stateful mode.
+- Prerequisites: At least one MCP server or client connection currently in use (a Claude Code connector, a custom MCP server, or any third-party one); access to its implementation or configuration.
+- Deliverable: A short written check (Markdown) listing: which MCP connection was audited, whether it assumes persistent session state, whether it uses Tasks or MCP Apps (now extensions, not core), and whether its authorization flow matches the hardened OAuth 2.0/OIDC model — plus any fix applied.
+- Estimate: 30–60 min
+- Steps: (1) Pick one MCP connection in active use; (2) check its docs/changelog for an explicit statement of which spec version it targets; (3) check whether it depends on long-lived session state server-side; (4) note any Tasks/MCP Apps usage and confirm it's handled via the extensions framework, not assumed core; (5) record findings and fix anything broken.
+- Acceptance tests: The check names a specific MCP connection, states its spec-version status explicitly (not "probably fine"), and either confirms compliance or lists a concrete fix.
+- Reflection: Would this gap have been caught without this scan surfacing the spec change? What's the cheapest recurring check that would catch the next one?
+- Optional extension: If you maintain an MCP server yourself, run it through the reference SDK's conformance checks the way the Ruby and Swift Tier-1 SDKs did (100% pass rate on both scored spec versions) before calling it spec-current.
+
