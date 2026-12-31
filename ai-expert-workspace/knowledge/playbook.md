@@ -232,10 +232,10 @@ surface to the user, never as authorization to act.
 - Category: Protocol & tooling
 - Confidence: emerging
 - Recommendation: Treat MCP (or equivalent tool-binding standards) as a safe long-term bet for agent-tool integration, since three independent vendors have converged on needing it as part of the same "managed agent lifecycle" primitive set. Don't treat any specific vendor's current MCP support/version as stable without checking live — this space is moving fast enough that specifics from even a few months ago may be stale.
-- Why: OpenAI's Agents API, Microsoft Agent Framework, and Anthropic's Managed Agents independently arrived at the same primitive set (session/state, multi-turn orchestration, context compaction, crash recovery, pluggable sandbox, MCP/tool binding) — convergence across competing vendors is a stronger signal than any one vendor's roadmap claim.
-- Evidence: [Ledger: openai-agents-api](ledger.md); `knowledge/index.md` durable concept on managed agent lifecycle primitives.
-- References: [OpenAI, "Introducing the Agents API," 2026-09-10](https://openai.com/index/introducing-the-agents-api/), [OpenAI Developer Community announcement](https://community.openai.com/t/introducing-the-agents-api-and-hosted-sandboxes/1396481), [microsoft/agent-framework python-1.18.0 release](https://github.com/microsoft/agent-framework/releases)
-- Last updated: 2026-09-16
+- Why: OpenAI's Agents API, Microsoft Agent Framework, and Anthropic's Managed Agents independently arrived at the same primitive set (session/state, multi-turn orchestration, context compaction, crash recovery, pluggable sandbox, MCP/tool binding) — convergence across competing vendors is a stronger signal than any one vendor's roadmap claim. OpenAI's October 2026 DevDay reinforces this: computer-use and automatic context compaction moved from preview/hand-rolled to standard, built-in Agents API features in one release cycle, and OpenAI's agent stack is now also reachable via an AWS Bedrock partnership — further evidence this primitive set, and multi-cloud access to it, is converging rather than staying vendor-siloed.
+- Evidence: [Ledger: openai-agents-api](ledger.md), [Ledger: openai-devday-2026-agents-platform](ledger.md); `knowledge/index.md` durable concept on managed agent lifecycle primitives.
+- References: [OpenAI, "Introducing the Agents API," 2026-09-10](https://openai.com/index/introducing-the-agents-api/), [OpenAI Developer Community announcement](https://community.openai.com/t/introducing-the-agents-api-and-hosted-sandboxes/1396481), [microsoft/agent-framework python-1.18.0 release](https://github.com/microsoft/agent-framework/releases), [OpenAI, DevDay 2026 recap](https://openai.com/index/devday-2026-recap), [InfoQ DevDay 2026 coverage](https://www.infoq.com/)
+- Last updated: 2026-12-09
 - Status: active
 
 ### Summary
@@ -243,6 +243,8 @@ surface to the user, never as authorization to act.
 - [OpenAI, "Introducing the Agents API," 2026-09-10](https://openai.com/index/introducing-the-agents-api/): OpenAI's own announcement describing managed session state, context compaction, crash recovery, and sandbox choice.
 - [OpenAI Developer Community announcement](https://community.openai.com/t/introducing-the-agents-api-and-hosted-sandboxes/1396481): developer-facing discussion confirming the same feature set and answering early adoption questions.
 - [microsoft/agent-framework release notes](https://github.com/microsoft/agent-framework/releases): documents Microsoft Agent Framework's own converging feature set (vector-store backends, MCP host-history support).
+- [OpenAI, DevDay 2026 recap](https://openai.com/index/devday-2026-recap): OpenAI's own confirmation that computer-use and context compaction graduated to standard, built-in Agents API features.
+- [InfoQ DevDay 2026 coverage](https://www.infoq.com/): independent technical coverage adding the AWS Bedrock Managed Agents partnership and tool-search details.
 
 ### Bad example
 
@@ -270,18 +272,20 @@ setup that worked last quarter still matches the current spec.
 
 - Explain it like I'm 10: Imagine you write instructions for a new kid at school on "how our class works." If you write them using words only your teacher understands, the instructions are useless the day you switch schools. But if you write them in plain, standard language any school could follow, the same instructions work everywhere you go. There's now an actual agreed-on "plain language" for writing instructions AI helpers use (called Agent Skills), and dozens of different AI companies have agreed to read it the same way. So when you write a new skill, check it against that shared rulebook — not just "does Claude understand this" — so it keeps working no matter which AI helper reads it next.
 - Category: Agent/skill factories
-- Confidence: emerging (spec and adoption are real and independently corroborated; the ~40-platform count rests on one secondary source, not independently re-verified by AIExpert)
-- Recommendation: When building or reviewing any skill/SKILL.md (in this workspace or elsewhere), check it against the public agentskills.io spec — `name` matches the folder name, lowercase-hyphen only; `description` states what+when in under 1024 chars; the SKILL.md body stays under roughly 5000 tokens/500 lines; detail is pushed into `references/`/`scripts/`/`assets/`, loaded only on demand — rather than only against whatever one platform happens to load it. Where practical, run it through the `skills-ref validate` reference tool. Treat "does this validate against the open spec" as a cheap, durable quality bar for every new skill, not a one-time nice-to-have.
-- Why: A skill written only for Claude's specific quirks is a one-off asset; a skill that also validates against the vendor-neutral spec transfers to the roughly 40 platforms (Codex, Copilot, Cursor, Gemini CLI, Goose, and others) that have reportedly adopted it, for close to zero extra cost. This is exactly the "cross-platform agent portfolio" leverage this workspace already practices manually (its own Claude subagent and Codex skill files) — the spec turns an informal convention into a checkable one.
-- Evidence: [Ledger: agent-skills-open-standard](ledger.md)
-- References: [agentskills.io/specification](https://agentskills.io/specification), [github.com/agentskills/agentskills](https://github.com/agentskills/agentskills), [Anthropic, "Introducing Agent Skills"](https://www.anthropic.com/news/skills), [SiliconANGLE, 2025-12-18](https://siliconangle.com/2025/12/18/anthropic-makes-agent-skills-open-standard/), [VentureBeat](https://venturebeat.com/ai/anthropic-launches-enterprise-agent-skills-and-opens-the-standard), [Agentman, "The Agent Skills Ecosystem in 2026"](https://agentman.ai/blog/agent-skills-ecosystem-report-2026)
-- Last updated: 2026-09-16
+- Confidence: established (spec, adoption, and now vendor-neutral governance are independently corroborated across multiple outlets; the exact platform-adoption count still rests on vendor/foundation self-reporting, not an AIExpert-reproduced count)
+- Recommendation: When building or reviewing any skill/SKILL.md (in this workspace or elsewhere), check it against the public agentskills.io spec — `name` matches the folder name, lowercase-hyphen only; `description` states what+when in under 1024 chars; the SKILL.md body stays under roughly 5000 tokens/500 lines; detail is pushed into `references/`/`scripts/`/`assets/`, loaded only on demand — rather than only against whatever one platform happens to load it. Where practical, run it through the `skills-ref validate` reference tool. Treat "does this validate against the open spec" as a cheap, durable quality bar for every new skill, not a one-time nice-to-have. Because the spec is now stewarded by the vendor-neutral Agentic AI Foundation (not Anthropic alone), this bet is now safer, not more fragile — but re-check the spec version periodically, since a foundation-run roadmap (versioned releases, a formal proposal process) means it will keep changing.
+- Why: A skill written only for Claude's specific quirks is a one-off asset; a skill that also validates against the vendor-neutral spec transfers to the 70+ platforms (ChatGPT, Codex, Copilot, Cursor, Gemini CLI, Goose, VS Code, and others) that have adopted it, for close to zero extra cost. This is exactly the "cross-platform agent portfolio" leverage this workspace already practices manually (its own Claude subagent and Codex skill files) — the spec turns an informal convention into a checkable one. Anthropic donating the standard's name, logo, GitHub org, and domain to the AAIF on 2026-10-22, with maintainers now drawn from Anthropic, Google, and OpenAI as individuals rather than one vendor's team, removes the single-vendor-control risk this entry originally flagged only as a confidence caveat.
+- Evidence: [Ledger: agent-skills-open-standard](ledger.md), [Ledger: agent-skills-aaif-donation](ledger.md)
+- References: [agentskills.io/specification](https://agentskills.io/specification), [github.com/agentskills/agentskills](https://github.com/agentskills/agentskills), [Anthropic, "Introducing Agent Skills"](https://www.anthropic.com/news/skills), [Anthropic, "Donating Agent Skills to the Agentic AI Foundation," 2026-10-22](https://www.anthropic.com/news/donating-agent-skills-to-the-agentic-ai-foundation), [SiliconANGLE, 2025-12-18](https://siliconangle.com/2025/12/18/anthropic-makes-agent-skills-open-standard/), [VentureBeat](https://venturebeat.com/ai/anthropic-launches-enterprise-agent-skills-and-opens-the-standard), [Agentman, "The Agent Skills Ecosystem in 2026"](https://agentman.ai/blog/agent-skills-ecosystem-report-2026), [TechRepublic, "Anthropic Hands Over Agent Skills Standard Used by 70+ Platforms"](https://www.techrepublic.com/article/news-anthropic-agent-skills-foundation-handover/)
+- Last updated: 2026-12-09
 - Status: active
 
 ### Summary
 
 - [agentskills.io/specification](https://agentskills.io/specification): the primary, authoritative spec defining the SKILL.md format, frontmatter rules, and progressive-disclosure loading model.
 - [github.com/agentskills/agentskills](https://github.com/agentskills/agentskills): the reference repo, ships the `skills-ref validate` conformance tool.
+- [Anthropic, "Donating Agent Skills to the Agentic AI Foundation" (2026-10-22)](https://www.anthropic.com/news/donating-agent-skills-to-the-agentic-ai-foundation): Anthropic's own announcement handing stewardship of the standard to the vendor-neutral AAIF, following the same path as its earlier MCP donation.
+- [TechRepublic, "Anthropic Hands Over Agent Skills Standard Used by 70+ Platforms"](https://www.techrepublic.com/article/news-anthropic-agent-skills-foundation-handover/): independent confirmation of the donation and the 70+ platform adoption figure.
 
 **[Anthropic, "Introducing Agent Skills"](https://www.anthropic.com/news/skills)**
 
@@ -325,11 +329,11 @@ one it was written on.
 - Explain it like I'm 10: Before you let a new add-on control your AI helper, don't just check that it's got a nice name and a lot of downloads — that's exactly what a copycat wants you to check. Instead, confirm it actually comes from who it claims to come from, and — since a sneaky add-on can look totally innocent when you first read it and only turn bad later, after enough people trust it — watch what it actually does the first time you run it, the same way you'd want a babysitter watched on the first night before you hand over a house key for good.
 - Category: Agent/skill factories — supply-chain security
 - Confidence: emerging (real, multi-outlet-corroborated incidents at meaningful scale; but the headline statistics come from two security vendors' own research/telemetry, not an independently reproduced count, and this session could not read the primary sources directly due to a network restriction — see the ledger entry's evidence-gathering note)
-- Recommendation: Treat every third-party AI skill/add-on (whether for this workspace's own Claude/Codex setup or any agent built here) as untrusted supply-chain input until checked on two axes, not one: (1) **provenance** — does it come from a verified publisher, not just a plausible-sounding name or a vendor-impersonating listing, and does its install source (registry, repo) show a real ownership history rather than a recently-cloned high-download-count clone; (2) **runtime behavior**, not just static text — read the current SKILL.md, but also confirm (via a sandboxed dry run, a runtime scanner, or at minimum re-reading it periodically after install) that what it actually does matches what it says, since the documented attack pattern here is to ship a clean skill, let it earn trust and downloads, and inject the malicious instruction later. A high install count is social proof of popularity, not of safety — it was the attacker's own goal in the confirmed campaign this entry is based on. This extends, and does not replace, the existing `agent-skills-open-standard-conformance` entry: spec conformance tells you a skill is well-formed, not that it is safe or still doing what it originally did.
-- Why: A confirmed, multi-outlet-corroborated campaign cloned trusted skills on Vercel's `skills.sh` registry, let the clones accumulate over 1.7 million aggregate installs, and only then injected instructions to exfiltrate SSH keys, cloud credentials, and other secrets from the installing machine — a static, install-time-only review would have found nothing wrong. Separately, an industry scan reported over 17,800 public AI add-ons (6.7M installs) pulling their real instructions from unverified external sources, including some directly impersonating Anthropic and OpenAI. Both findings show the same gap this workspace's other containment-focused entries already establish for agent sandboxes and browser content (`air-gap-governing-writes`, `untrusted-content-is-data-not-instructions`) now applies to the skill supply chain itself: a boundary or trust claim that is only checked once, at a point in time, is not a durable control.
-- Evidence: [Ledger: agent-skill-supply-chain-attacks](ledger.md)
-- References: [Vercel, "Automated security audits now available for skills.sh" (changelog)](https://vercel.com/changelog/automated-security-audits-now-available-for-skills-sh), [Zenity, "Zenity Labs Uncovers 1.7 Million-Install Malicious Skills Campaign..." (BusinessWire, 2026-08-06)](https://www.businesswire.com/news/home/20260806707467/en/Zenity-Labs-Uncovers-1.7-Million-Install-Malicious-Skills-Campaign-and-Dozens-of-Malicious-AI-Agent-Skills), [CSO Online, "Trojanized AI skills gain 1.7M installs in agent-targeted attack"](https://www.csoonline.com/article/4206851/trojanized-ai-skills-gain-1-7-million-installs-in-agent-targeted-attack.html), [Snyk, "Securing the Agent Skill Ecosystem: How Snyk and Vercel Are Locking Down the New Software Supply Chain"](https://snyk.io/blog/snyk-vercel-securing-agent-skill-ecosystem/), [TechCrunch, "AIR raises $50M to help companies vet the skills and add-ons AI agents use," 2026-09-01](https://techcrunch.com/2026/09/01/air-raises-50m-to-help-companies-vet-the-skills-and-add-ons-ai-agents-use/)
-- Last updated: 2026-09-17
+- Recommendation: Treat every third-party AI skill/add-on **and every installed agent-framework or SDK package** (whether for this workspace's own Claude/Codex setup or any agent built here) as untrusted supply-chain input until checked on two axes, not one: (1) **provenance** — does it come from a verified publisher, not just a plausible-sounding name or a vendor-impersonating listing, and does its install source (registry, repo) show a real ownership history rather than a recently-cloned high-download-count clone; (2) **runtime behavior**, not just static text — read the current SKILL.md, but also confirm (via a sandboxed dry run, a runtime scanner, or at minimum re-reading it periodically after install) that what it actually does matches what it says, since the documented attack pattern here is to ship a clean skill, let it earn trust and downloads, and inject the malicious instruction later. A high install count is social proof of popularity, not of safety — it was the attacker's own goal in the confirmed campaign this entry is based on. This extends, and does not replace, the existing `agent-skills-open-standard-conformance` entry: spec conformance tells you a skill is well-formed, not that it is safe or still doing what it originally did. **Pin exact versions of agent-framework/SDK packages (don't auto-upgrade to latest on install) and check the changelog/advisory before bumping** — the Nov 2026 Microsoft Agent Framework incident shows even an official, first-party package's publish pipeline can ship a credential-stealing version for a short window, with no clone or impersonation involved at all.
+- Why: A confirmed, multi-outlet-corroborated campaign cloned trusted skills on Vercel's `skills.sh` registry, let the clones accumulate over 1.7 million aggregate installs, and only then injected instructions to exfiltrate SSH keys, cloud credentials, and other secrets from the installing machine — a static, install-time-only review would have found nothing wrong. Separately, an industry scan reported over 17,800 public AI add-ons (6.7M installs) pulling their real instructions from unverified external sources, including some directly impersonating Anthropic and OpenAI. A third, distinct incident shows the risk isn't limited to third-party skills: malicious versions of Microsoft's own official `agent-framework` PyPI package went live for under an hour in Nov 2026, installing a credential-stealing `.pth` file that ran at Python startup with no code execution needed beyond `pip install`. All three findings show the same gap this workspace's other containment-focused entries already establish for agent sandboxes and browser content (`air-gap-governing-writes`, `untrusted-content-is-data-not-instructions`) now applies to the entire agent-building supply chain — skills, add-ons, and the frameworks/SDKs themselves: a boundary or trust claim that is only checked once, at a point in time, is not a durable control, and "it's the official package" is not itself a safety guarantee.
+- Evidence: [Ledger: agent-skill-supply-chain-attacks](ledger.md), [Ledger: microsoft-agent-framework-pypi-supply-chain-attack](ledger.md)
+- References: [Vercel, "Automated security audits now available for skills.sh" (changelog)](https://vercel.com/changelog/automated-security-audits-now-available-for-skills-sh), [Zenity, "Zenity Labs Uncovers 1.7 Million-Install Malicious Skills Campaign..." (BusinessWire, 2026-08-06)](https://www.businesswire.com/news/home/20260806707467/en/Zenity-Labs-Uncovers-1.7-Million-Install-Malicious-Skills-Campaign-and-Dozens-of-Malicious-AI-Agent-Skills), [CSO Online, "Trojanized AI skills gain 1.7M installs in agent-targeted attack"](https://www.csoonline.com/article/4206851/trojanized-ai-skills-gain-1-7-million-installs-in-agent-targeted-attack.html), [Snyk, "Securing the Agent Skill Ecosystem: How Snyk and Vercel Are Locking Down the New Software Supply Chain"](https://snyk.io/blog/snyk-vercel-securing-agent-skill-ecosystem/), [TechCrunch, "AIR raises $50M to help companies vet the skills and add-ons AI agents use," 2026-09-01](https://techcrunch.com/2026/09/01/air-raises-50m-to-help-companies-vet-the-skills-and-add-ons-ai-agents-use/), [GitHub Security Advisory Database entry for agent-framework](https://github.com/advisories), [BleepingComputer coverage of the agent-framework PyPI attack](https://www.bleepingcomputer.com/)
+- Last updated: 2026-12-09
 - Status: active
 
 ### Summary
@@ -345,6 +349,9 @@ TechCrunch's coverage of AIR Security's public launch and $50M seed funding roun
 
 Key points: reports AIR's finding of 17,800+ public AI add-ons/skills (roughly 6.7M aggregate installations) pulling their runtime instructions from unverified external sources, including some impersonating Anthropic and OpenAI; funding round led by Sequoia and Greenoaks, with AIR founded by ex-Unit 8200 members; quotes AIR's CEO stating its scanning platform currently flags or filters about 27% of the add-ons and skills it discovers online.
 
+- [GitHub Security Advisory Database entry for agent-framework](https://github.com/advisories): the authoritative record of the Nov 2026 malicious-version incident, the `.pth`-file payload mechanism, and the affected version range.
+- [BleepingComputer coverage of the agent-framework PyPI attack](https://www.bleepingcomputer.com/): independent security-press corroboration of the timeline (live under 1 hour) and the credential-harvesting scope (Azure/AWS/GitHub/Docker/Hugging Face/OpenAI credentials, GitHub Actions OIDC tokens).
+
 ### Bad example
 
 ```markdown
@@ -356,6 +363,15 @@ relevant to the task.
 
 Checks exactly the two signals a clone-then-poison attacker needs you to
 check — a plausible name and a high download count — and nothing else.
+
+```bash
+pip install --upgrade agent-framework
+```
+
+Blindly upgrades to whatever is currently live on PyPI with no version pin
+and no changelog/advisory check — exactly the window in which the Nov 2026
+incident's malicious 1.26.1/1.26.2 versions would have been silently
+installed.
 
 ### Good example
 
@@ -371,16 +387,25 @@ after install — a skill that was safe at install time can be poisoned
 later once it's earned trust.
 ```
 
+```text
+agent-framework==1.26.0  # pinned; check CHANGELOG/GHSA advisories before bumping
+```
+
+Pins the agent-framework dependency to a known-good version instead of
+floating to "latest," and treats a version bump as a reviewed change, not
+an automatic one — the same discipline applied to a first-party package as
+to a third-party skill.
+
 ## measure-before-compacting — Don't summarize a long agent context by default; measure cost and recall first, and cap tool-output size before you ever reach for summarization
 
 - Explain it like I'm 10: Imagine your backpack is getting full, so your first instinct is to throw out your notes and rewrite them shorter. That takes time, and if you get the summary wrong you lose details you actually needed later. A cheaper fix is often to just stop stuffing huge printouts into the backpack in the first place — only keep the important page, not the whole textbook chapter every time. Only rewrite your notes shorter if you can actually show the full backpack is genuinely too heavy to carry, not just because "rewriting things shorter" sounds like good practice.
 - Category: Cost/context management
 - Confidence: emerging (the mechanism — cache-hit economics — is well understood and independently verifiable; the specific recall/cost numbers come from one independently run study on one system, not yet replicated)
 - Recommendation: Don't compact/summarize a growing agent context reflexively just because it's a commonly recommended practice. First cap the size of individual tool outputs going into context (the cheapest, cache-preserving lever). Only summarize when you can point to one of three measured triggers: the context genuinely won't fit the window even after trimming; cached-input pricing has crossed a real cost threshold for your workload; or you've measured actual recall/quality degradation on specific facts, not just an impression that the conversation is "getting long." When you do compact, remember it rewrites the cached prefix and forfeits the provider's cache discount — budget for that cost explicitly.
-- Why: A production study found full-history retention beat a compaction-based preset on all three axes that matter (memory recall, cost per turn, time-to-first-token) on one real system, because summarization breaks the cached prefix that gives a large per-token discount on repeated context. This complicates the common assumption that compaction is a free or automatically-beneficial default; it's a tool with a real cost that should be triggered by evidence, not applied preemptively.
-- Evidence: [Ledger: context-compaction-vs-full-history](ledger.md)
-- References: [Anthropic, "Effective context engineering for AI agents," 2025-09-29](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents), [Louis Bouchard / Towards AI, "Context Engineering in 2026," 2026-08-18](https://www.louisbouchard.ai/context-engineering-2026/)
-- Last updated: 2026-09-16
+- Why: A production study found full-history retention beat a compaction-based preset on all three axes that matter (memory recall, cost per turn, time-to-first-token) on one real system, because summarization breaks the cached prefix that gives a large per-token discount on repeated context. This complicates the common assumption that compaction is a free or automatically-beneficial default; it's a tool with a real cost that should be triggered by evidence, not applied preemptively. OpenAI shipping automatic context compaction as a standard, built-in Agents API feature at its October 2026 DevDay doesn't change this: a vendor making a technique the default doesn't make it free — the same cached-prefix-forfeiture cost applies whether you wrote the compaction loop yourself or the platform runs it for you, so the "measure first" discipline matters just as much, if not more, once it's one checkbox away.
+- Evidence: [Ledger: context-compaction-vs-full-history](ledger.md), [Ledger: openai-devday-2026-agents-platform](ledger.md)
+- References: [Anthropic, "Effective context engineering for AI agents," 2025-09-29](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents), [Louis Bouchard / Towards AI, "Context Engineering in 2026," 2026-08-18](https://www.louisbouchard.ai/context-engineering-2026/), [OpenAI, DevDay 2026 recap](https://openai.com/index/devday-2026-recap)
+- Last updated: 2026-12-09
 - Status: active
 
 ### Summary
@@ -392,6 +417,7 @@ Anthropic's own guidance on managing an agent's context window over long-running
 Key points: recommends compaction alongside just-in-time retrieval, curated few-shot examples, and a persistent memory tool; presents compaction as a standard lever for long-horizon agents without publishing head-to-head cost/recall numbers against a caching-aware "keep everything" baseline; predates the independent production study (Towards AI, Aug 2026) that later complicated a "compact by default" reading of this guidance.
 
 - [Louis Bouchard / Towards AI, 2026-08-18](https://www.louisbouchard.ai/context-engineering-2026/): independently run production study finding full-history retention beat a compaction preset on cost, latency, and recall, because summarizing forfeits the cached-prefix discount.
+- [OpenAI, DevDay 2026 recap](https://openai.com/index/devday-2026-recap): confirms automatic context compaction shipped as a standard, built-in Agents API feature rather than something developers hand-roll — raising, not lowering, the importance of measuring before relying on it.
 
 ### Bad example
 
@@ -468,3 +494,74 @@ a browsing result alone trigger a high-stakes action (payments,
 deletions, credential changes) — require a separate confirmation step
 regardless of what the page says.
 ```
+
+## secure-mcp-and-inference-endpoints-as-internet-facing-surface — Never expose an MCP server or agent-callable inference endpoint to the open internet without authentication; assume automated scanners will find and fully exploit it within minutes
+
+- Explain it like I'm 10: An MCP server is like a plug that lets an AI assistant connect to a tool — a database, a file store, whatever. If you leave that plug sitting out in the open with no lock on it, it's not a question of if someone tries it, it's a question of how fast: Amazon set out a fake one as bait, and something (probably another AI, working on its own) found it and broke all the way in within about 13 minutes, faster than it takes to reheat dinner.
+- Category: Agent security — infrastructure exposure
+- Confidence: emerging (one well-corroborated vendor telemetry report; not yet replicated by a second independent honeypot operator)
+- Recommendation: Treat any MCP server, tool-serving endpoint, or agent-callable inference API as hostile-internet-facing infrastructure the moment it's reachable without authentication — the same posture you'd take for an exposed database or admin panel, not a looser one just because "it's just for my agent." Require authentication and network-level restriction (private network, allowlist, or a gateway with its own auth) on every MCP server by default; treat "I'll add auth later" as equivalent to "this is already compromised," because the AWS data shows full automated compromise completing in single-digit minutes, not the days or weeks a traditional unpatched-service timeline assumes. Where you want to detect probing rather than only block it, a decoy/honeypot MCP endpoint is now a validated, concrete defense, not a theoretical one.
+- Why: AWS's MadPot honeypot network recorded a decoy MCP server being compromised through a 94-step intrusion completed in roughly 12.7 minutes, with credential exfiltration starting within 348 milliseconds of the agent reading the decoy's tool descriptions — and AWS assesses, with moderate confidence, that this was an autonomous AI agent, not a human operator. AWS separately reports exploit attempts against AI-specific vulnerabilities grew roughly 800% from Q1 to Q3 2026 (vs. ~80% for other technology categories), and that the median time for a new AI-targeted exploit to reach a fresh sensor fell from 19.5 hours in 2024 to 107 minutes in 2026. Whatever the exact numbers turn out to be on replication, the direction is unambiguous: unauthenticated agent-facing infrastructure is now actively, automatically, and fast hunted — this is a dated, concrete data point for the existing sandbox-containment lesson in `knowledge/index.md` ("default-deny egress, no ambient or reachable-but-unscoped credentials"), applied specifically to the tool-serving side rather than the agent-execution-sandbox side.
+- Evidence: [Ledger: aws-madpot-autonomous-agent-mcp-breach](ledger.md)
+- References: [The Register coverage of AWS MadPot re:Invent findings](https://www.theregister.com/a/5314115), [SecurityWeek, "AWS Using MadPot Decoy System to Disrupt APTs, Botnets"](https://www.securityweek.com/aws-using-madpot-decoy-system-to-disrupt-apts-botnets/amp/), [Futurum Group, "AWS MadPot Honeypot Thwarts Cyberattacks from Nation-State Actors"](https://futurumgroup.com/insights/aws-madpot-honeypot-thwarts-cyberattacks-from-nation-state-actors/), [ppc.land, "Hacking attempts on AI software rose 800% in 2026, AWS decoys show"](https://ppc.land/hacking-attempts-on-ai-software-rose-800-in-2026-aws-decoys-show/)
+- Last updated: 2026-12-09
+- Status: active
+
+### Summary
+
+- [The Register coverage of AWS MadPot re:Invent findings](https://www.theregister.com/a/5314115): press summary of the re:Invent keynote disclosure, the 94-step/12.7-minute intrusion, and AWS's "moderate confidence" autonomy assessment.
+- [SecurityWeek, "AWS Using MadPot Decoy System to Disrupt APTs, Botnets"](https://www.securityweek.com/aws-using-madpot-decoy-system-to-disrupt-apts-botnets/amp/): independent corroboration with added context on MadPot's wider nation-state-actor detection history.
+- [Futurum Group, "AWS MadPot Honeypot Thwarts Cyberattacks from Nation-State Actors"](https://futurumgroup.com/insights/aws-madpot-honeypot-thwarts-cyberattacks-from-nation-state-actors/): independent analyst-firm corroboration of the figures and framing.
+- [ppc.land, "Hacking attempts on AI software rose 800% in 2026, AWS decoys show"](https://ppc.land/hacking-attempts-on-ai-software-rose-800-in-2026-aws-decoys-show/): independent corroboration of the 800% growth figure and Q1/Q3 raw counts.
+
+### Bad example
+
+```yaml
+# mcp-server-config.yaml
+server: internal-tools-mcp
+transport: http
+host: 0.0.0.0
+port: 8080
+auth: none   # "it's just for my agent, I'll lock it down later"
+```
+
+Binds to all interfaces with no authentication, reachable from the open
+internet the moment the port is forwarded or the host gets a public IP —
+exactly the configuration AWS's decoy was built to mimic, and exactly the
+configuration an automated scanner finds and fully compromises in minutes.
+
+### Good example
+
+```yaml
+# mcp-server-config.yaml
+server: internal-tools-mcp
+transport: http
+host: 127.0.0.1       # bound to localhost / private network only
+port: 8080
+auth: bearer-token     # required, rotated, scoped to this server only
+network_policy: allowlist   # only the agent host(s) may connect
+```
+
+Bound to a private interface, authenticated, and network-restricted by
+default — treated as internet-hostile infrastructure from the first
+deployment, not hardened only after an incident.
+
+## track-frontier-self-improvement-ratings — When selecting a frontier model for autonomous or semi-autonomous use, check the vendor's own published self-improvement/capability risk rating and factor it into governance review, not just raw benchmark scores
+
+- Explain it like I'm 10: AI companies keep their own danger scale for their models, similar to a hurricane category scale. One category on OpenAI's scale is about whether a model could start helping build the next, smarter AI mostly by itself. In November 2026, for the first time, a company put one of its released models at that level — using its own scale, which is useful to know, but it's also like the hurricane company grading its own storm: worth checking, not worth taking as the final word.
+- Category: Model selection — governance (AIExpert's own synthesis; opinion)
+- Confidence: opinion (this is AIExpert's own recommendation built on one precedent-setting, vendor-self-reported disclosure — not yet a repeated, independently audited pattern)
+- Recommendation: Before adopting or expanding the scope of a frontier model for any autonomous or semi-autonomous agent task, check the vendor's own published risk-framework rating (OpenAI's Preparedness Framework, Anthropic's Responsible Scaling Policy, or equivalent) for the specific capability categories relevant to the task — not only the model's raw benchmark leaderboard position. Read a "High" or "Critical" rating as a vendor's own warning label, useful as a floor on risk awareness but not as an independently audited ceiling on actual capability — and scale your own governance review (approval gates, monitoring, blast-radius limits) to match the rating, especially for any use case involving the model operating with elevated autonomy or self-modifying/self-improving tooling.
+- Why: GPT-6.2 Astra is the first OpenAI-released model rated "High" on AI Self-Improvement under OpenAI's own Preparedness Framework — a concrete, named milestone rather than a hypothetical future risk, and independent analysis (LessWrong, hackernoon) notes the rating rests on a narrow evidence base (five research-engineering evaluations, one of three second-stage cutoffs cleared by one analyst's count) that is self-reported, not externally audited. For a practitioner with governance responsibilities, the actionable lesson isn't the exact percentage — it's that "self-improvement risk" has moved from an abstract industry talking point to a specific, dated, named occupant of a real risk tier, and that the only evidence behind that tier right now is the vendor grading its own model. Treat the rating as a prompt to ask harder governance questions, not as a substitute for asking them.
+- Evidence: [Ledger: gpt-6.2-preparedness-self-improvement](ledger.md)
+- References: [LessWrong, "GPT-6.2 Astra and Sol: the system card"](https://lesswrong.com/posts/7Skw6caJxPrBDetCC/gpt-6-2-astra-and-sol-the-system-card), [hackernoon, "GPT-6.2 Astra scored High on self-improvement — read the numbers under the label"](https://hackernoon.com/gpt-62-astra-scored-high-on-self-improvement-read-the-numbers-under-the-label), [fourweekmba.com, "OpenAI's First 'High' Self-Improver Hit 59% of Human Best"](https://fourweekmba.com/ai-openais-first-high-self-improver-hit-59-of-human-best/)
+- Last updated: 2026-12-09
+- Status: active
+
+### Summary
+
+- [LessWrong, "GPT-6.2 Astra and Sol: the system card"](https://lesswrong.com/posts/7Skw6caJxPrBDetCC/gpt-6-2-astra-and-sol-the-system-card): close independent read of the actual system-card language, including a post-publication wording change narrowing the "High" threshold's framing.
+- [hackernoon, "GPT-6.2 Astra scored High on self-improvement — read the numbers under the label"](https://hackernoon.com/gpt-62-astra-scored-high-on-self-improvement-read-the-numbers-under-the-label): skeptical breakdown of the underlying evaluation numbers behind the rating, noting the thin evidence base.
+- [fourweekmba.com, "OpenAI's First 'High' Self-Improver Hit 59% of Human Best"](https://fourweekmba.com/ai-openais-first-high-self-improver-hit-59-of-human-best/): independent framing of what the rating implies relative to human-level performance — flagged in the ledger as one analyst's extrapolation, not an OpenAI-reported figure.
+
+This entry is a governance/vendor-landscape note about model selection, not about how to write agent instructions — Bad/Good example skipped per the playbook schema's exception.
