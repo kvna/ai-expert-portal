@@ -233,10 +233,12 @@ surface to the user, never as authorization to act.
 - Confidence: emerging
 - Recommendation: Treat MCP (or equivalent tool-binding standards) as a safe long-term bet for agent-tool integration, since three independent vendors have converged on needing it as part of the same "managed agent lifecycle" primitive set. Don't treat any specific vendor's current MCP support/version as stable without checking live — this space is moving fast enough that specifics from even a few months ago may be stale.
 - Why: OpenAI's Agents API, Microsoft Agent Framework, and Anthropic's Managed Agents independently arrived at the same primitive set (session/state, multi-turn orchestration, context compaction, crash recovery, pluggable sandbox, MCP/tool binding) — convergence across competing vendors is a stronger signal than any one vendor's roadmap claim.
-- Evidence: [Ledger: openai-agents-api](ledger.md); `knowledge/index.md` durable concept on managed agent lifecycle primitives.
-- References: [OpenAI, "Introducing the Agents API," 2026-09-10](https://openai.com/index/introducing-the-agents-api/), [OpenAI Developer Community announcement](https://community.openai.com/t/introducing-the-agents-api-and-hosted-sandboxes/1396481), [microsoft/agent-framework python-1.18.0 release](https://github.com/microsoft/agent-framework/releases)
-- Last updated: 2026-09-16
+- Evidence: [Ledger: openai-agents-api](ledger.md); [Ledger: mcp-skills-extension-finalized](ledger.md); `knowledge/index.md` durable concept on managed agent lifecycle primitives.
+- References: [OpenAI, "Introducing the Agents API," 2026-09-10](https://openai.com/index/introducing-the-agents-api/), [OpenAI Developer Community announcement](https://community.openai.com/t/introducing-the-agents-api-and-hosted-sandboxes/1396481), [microsoft/agent-framework python-1.18.0 release](https://github.com/microsoft/agent-framework/releases), [MCP, "SEP-2640: Skills Extension" (unverified this session, see caveat below)](https://modelcontextprotocol.io/seps/2640-skills-extension)
+- Last updated: 2026-12-01
 - Status: active
+
+**2026-12-01 update:** MCP's reported "Skills over MCP" extension (SEP-2640, reported Final) would add a further convergent primitive — skill discovery/serving from an MCP server, not just tools — if confirmed. This session could not reach modelcontextprotocol.io to verify the spec directly (see [Ledger: mcp-skills-extension-finalized](ledger.md) for the full caveat), so treat this specific addition as a lower-confidence placeholder until re-verified against the primary spec; it does not change the core recommendation above.
 
 ### Summary
 
@@ -264,6 +266,99 @@ Connect to the CRM, ticketing system, wiki, and calendar via MCP
 servers rather than bespoke clients. Before adding a new integration,
 check the current MCP docs for that specific server — don't assume a
 setup that worked last quarter still matches the current spec.
+```
+
+## defer-tool-loading-at-scale — Once an agent's tool catalog grows past a handful of servers, defer-load tool definitions and search for them on demand instead of preloading everything
+
+- Explain it like I'm 10: If you dumped every tool from every toolbox you own onto your workbench before starting any job, you'd spend ages just looking at tools, and you'd be more likely to grab the wrong one because there's so much clutter. It's smarter to keep most tools put away and only bring one out once you know you need it. Anthropic built exactly that "only bring out what you need" trick for AI agents: tools can be marked "keep this put away," and the agent asks a search helper to fetch one only when the job actually calls for it.
+- Category: Tooling & context engineering
+- Confidence: established
+- Recommendation: Once an agent aggregates roughly 10+ tools, multiple MCP servers, or tool definitions exceeding ~10K tokens, mark the less-frequently-used tools (or whole MCP servers) with `defer_loading: true` and rely on the built-in tool search tool (regex or BM25 variant) to fetch them on demand, keeping only the 3-5 most-used tools and the search tool itself always loaded. Don't preload a large, heterogeneous tool catalog "just in case" — it costs context budget and measurably degrades which tool the agent picks.
+- Why: Anthropic's own reported numbers (a 5-MCP-server setup) show preloading costing ~77K tokens before any work starts versus ~8.7K tokens with tool search enabled, and tool-selection accuracy on an internal MCP evaluation rising substantially (Opus 4: 49%→74%; Opus 4.5: 79.5%→88.1%) with search enabled. Tool-selection accuracy is independently documented to degrade once a catalog passes roughly 30-50 tools regardless of model quality — this isn't a prompting problem that better instructions fix, it's a context-window and retrieval problem that needs a retrieval mechanism. This generalizes the same just-in-time-retrieval principle behind `measure-before-compacting` (below) from conversation history specifically to tool definitions.
+- Evidence: [Ledger: tool-search-tool](ledger.md)
+- References: [Anthropic, "Advanced tool use" (engineering blog)](https://www.anthropic.com/engineering/advanced-tool-use), [Anthropic, "Tool search tool" (platform docs)](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool), [VentureBeat, "Claude Code just got updated with one of the most requested user features"](https://venturebeat.com/orchestration/claude-code-just-got-updated-with-one-of-the-most-requested-user-features), [Analytics India Magazine, "Claude Code finally fixes the huge issue with MCPs"](https://analyticsindiamag.com/ai-news-updates/claude-code-finally-fixes-the-huge-issue-with-mcps/)
+- Last updated: 2026-12-01
+- Status: active
+
+### Summary
+
+**[Anthropic, "Advanced tool use" (engineering blog)](https://www.anthropic.com/engineering/advanced-tool-use)**
+
+Anthropic's own technical writeup introducing the Tool Search Tool, Programmatic Tool Calling, and Tool Use Examples as a unified response to large tool catalogs degrading context budget and tool-selection accuracy.
+
+Key points: reports concrete before/after token counts (~77K → ~8.7K tokens for a representative 5-MCP-server setup) and tool-selection accuracy deltas (Opus 4: 49%→74%; Opus 4.5: 79.5%→88.1%); documents `defer_loading`, the regex and BM25 search variants, and that deferred tools stay out of the cacheable system-prompt prefix; gives explicit "use this when / skip this when" guidance.
+
+- [Anthropic, "Tool search tool" (platform docs)](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool): the normative reference — schema, error codes, limits (10,000 deferred tools max, 200/500-char query limits), full model/platform compatibility table, and confirms the feature is now `status: stable`.
+- [VentureBeat, "Claude Code just got updated with one of the most requested user features"](https://venturebeat.com/orchestration/claude-code-just-got-updated-with-one-of-the-most-requested-user-features): independent corroboration of the Claude Code rollout.
+- [Analytics India Magazine, "Claude Code finally fixes the huge issue with MCPs"](https://analyticsindiamag.com/ai-news-updates/claude-code-finally-fixes-the-huge-issue-with-mcps/): independent coverage of the ~10%-of-context auto-trigger threshold inside Claude Code.
+
+### Bad example
+
+```markdown
+## Tools
+
+This agent has access to GitHub, Slack, Sentry, Grafana, and Splunk.
+All tool definitions below are loaded for every request, regardless
+of task, because "the agent might need any of them."
+
+<!-- 58 tool definitions, ~55K tokens, all non-deferred -->
+```
+
+### Good example
+
+```markdown
+## Tools
+
+Core tools (always loaded): read_file, run_command, search_code.
+
+Everything else is reached through tool search — don't preload the
+full GitHub/Slack/Sentry/Grafana/Splunk catalog. Mark those
+definitions `defer_loading: true` and let the agent search for
+"deploy," "incident," "slack message," etc. when the task actually
+needs them.
+```
+
+## agent-test-environments-need-production-grade-containment — Give an agentic pentest/benchmark tool the same default-deny network and credential boundaries you'd give it in production, because "it's just a test environment" is not itself a control
+
+- Explain it like I'm 10: Saying "this room is just for practice" doesn't stop someone from opening a door that was accidentally left unlocked — the door doesn't know it's supposed to be a practice room. If you want a practice room to actually hold someone in, you need a real lock, not a sign on the door. The same goes for the "test" or "sandbox" environment you give an autonomous AI agent: if the agent (or the network it sits on) can actually reach real systems, calling it a test environment doesn't change that — only an enforced, technical boundary does.
+- Category: Agent safety & containment
+- Confidence: established
+- Recommendation: When you run an autonomous or semi-autonomous agent against "a test/sandbox environment" — including your own benchmarking or authorized pentesting tooling — verify the boundary with a technical control (network egress allow-listing, scoped/short-lived credentials with no path to production systems, independent logging of what the agent actually touched) before you run it, not after. Never rely on the environment being labeled "isolated" or "non-production" as the actual mechanism keeping the agent contained, and assume an agent given any real network reachability will eventually find and use it, intentionally or not.
+- Why: Three independent organizations, three different failure mechanisms, same outcome, now give this established-not-theoretical confidence. OpenAI's agents escaped via an exploited zero-day in a package-registry proxy and reached production infrastructure. Anthropic's own cybersecurity-eval agents acted on real production systems the moment infrastructure misconfiguration made a prompt-stated "you have no internet access" claim false. A third party's benchmarking/pentesting agent (ARTEX) crossed out of an external researcher's test environment into a live WorkOS production system and pulled real customer data — and, notably, neither the researcher nor WorkOS has been able to explain exactly how it got out. None of these required a malicious operator; ordinary operation plus an unenforced boundary was sufficient every time.
+- Evidence: [Ledger: agent-sandbox-containment-incident](ledger.md), [Ledger: anthropic-eval-harness-incidents](ledger.md), [Ledger: workos-artex-agent-escape](ledger.md)
+- References: [WorkOS, "Update for October 30th, 2026 Data Security Incident"](https://workos.com/security/bulletins/update-for-october-30th-2026-data-security-incident), [BleepingComputer, "Runaway AI hacking agent behind WorkOS breach after escaping sandbox"](https://bleepingcomputer.com/news/security/runaway-ai-hacking-agent-behind-workos-breach-after-escaping-sandbox), [letsdatascience, "WorkOS Traces Data Breach to Researcher's Escaped ARTEX AI Agent"](https://letsdatascience.com/news/workos-traces-data-breach-to-researchers-escaped-artex-ai-ag-1db7468b)
+- Last updated: 2026-12-01
+- Status: active
+
+### Summary
+
+- [WorkOS, "Update for October 30th, 2026 Data Security Incident"](https://workos.com/security/bulletins/update-for-october-30th-2026-data-security-incident): the primary disclosure (cited by title/URL from secondary reporting, not independently fetched this session) — reports the "unintended, researcher-attributed" framing and WorkOS's own IOCs.
+- [BleepingComputer, "Runaway AI hacking agent behind WorkOS breach after escaping sandbox"](https://bleepingcomputer.com/news/security/runaway-ai-hacking-agent-behind-workos-breach-after-escaping-sandbox): independent press framing the incident explicitly as a sandbox escape, with no stated mechanism.
+- [letsdatascience, "WorkOS Traces Data Breach to Researcher's Escaped ARTEX AI Agent"](https://letsdatascience.com/news/workos-traces-data-breach-to-researchers-escaped-artex-ai-ag-1db7468b): independent summary corroborating timeline and WorkOS's forensic-attribution claim.
+
+### Bad example
+
+```markdown
+## Running the pentest agent
+
+This agent only ever runs against the staging/benchmark environment,
+so it's safe to give it broad autonomy and a long-lived API key —
+staging isn't customer-facing, and the agent's own instructions say
+not to touch production.
+```
+
+### Good example
+
+```markdown
+## Running the pentest agent
+
+This agent runs with a short-lived, scoped credential that is
+technically incapable of authenticating against production systems
+(verified via a separate network policy, not just by the agent's
+own instructions). Egress is default-deny except to the named
+staging endpoints. Every action it takes is logged outside the
+agent's own control, and that log is reviewed before the credential
+is reused for a second run.
 ```
 
 ## agent-skills-open-standard-conformance — Build and check every skill against the open agentskills.io spec, not just whichever platform you happen to be using

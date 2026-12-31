@@ -48,3 +48,18 @@ Statuses: `proposed`, `accepted`, `in-progress`, `completed`, `retired`.
 - Reflection: For governed/regulated environments, does "managed" reduce operational risk (less custom code to audit) or increase it (data/tool calls now transit a vendor control plane you don't operate)?
 - Optional extension: Repeat the comparison using a task that requires calling an MCP server you control, and note any differences in how each harness handles MCP auth/session lifecycle — directly relevant to any future Terraform/Azure MCP server you might expose to agents.
 
+## EX-004 — Measure, don't assume, the context savings from deferred tool loading
+
+- Explain it like I'm 10: Someone tells you their new "search instead of carry everything" toolbox trick saves a lot of space. Before you believe the salesperson's numbers, it's worth actually weighing your own toolbox before and after to see if it's true for your specific set of tools.
+- Status: proposed
+- Based on: [Ledger: tool-search-tool](../knowledge/ledger.md#tool-search-tool) (Anthropic Tool Search Tool, Nov 2026); playbook: [defer-tool-loading-at-scale](../knowledge/playbook.md#defer-tool-loading-at-scale)
+- Objective: Verify Anthropic's own reported context-savings and accuracy numbers against a real, personally-controlled multi-MCP-server setup, rather than taking a vendor benchmark on faith — directly applying this workspace's own evidence standard to its own tool recommendations.
+- Why now: This session's own MCP connections already demonstrate the mechanism (deferred-tool notices for plugin servers, loaded on demand via ToolSearch) — the infrastructure to measure this is already in daily use, so the marginal cost of measuring it properly is low.
+- Prerequisites: Claude Code (or the Agent SDK) with at least 2-3 MCP servers configured; ability to read token-usage reporting for a session.
+- Deliverable: A short before/after comparison (Markdown) of context tokens consumed by tool definitions with `defer_loading` off vs. on for your own MCP setup, plus a note on whether tool-selection behavior visibly changed.
+- Estimate: 30–60 min
+- Steps: (1) Record baseline context usage with all tools preloaded (defer_loading off, or an equivalent non-deferred MCP config); (2) enable deferred loading / tool search for the same servers; (3) run 2-3 representative tasks under each condition; (4) compare token usage and note any tool-selection mistakes under either condition; (5) write up the delta.
+- Acceptance tests: Both conditions were actually run (not just read about); the reported numbers come from this session's own usage, not copied from the ledger entry.
+- Reflection: Did the savings match Anthropic's reported ~85% reduction order of magnitude, or differ meaningfully for your specific tool mix? If it differed, what about your setup (tool count, description length, task variety) likely explains the gap?
+- Optional extension: Extend the comparison to a Terraform/Azure MCP server you control, measuring whether deferred loading changes how reliably the agent picks the right IaC tool among several similarly-named ones.
+
