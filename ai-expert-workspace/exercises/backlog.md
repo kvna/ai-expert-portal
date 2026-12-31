@@ -48,3 +48,18 @@ Statuses: `proposed`, `accepted`, `in-progress`, `completed`, `retired`.
 - Reflection: For governed/regulated environments, does "managed" reduce operational risk (less custom code to audit) or increase it (data/tool calls now transit a vendor control plane you don't operate)?
 - Optional extension: Repeat the comparison using a task that requires calling an MCP server you control, and note any differences in how each harness handles MCP auth/session lifecycle — directly relevant to any future Terraform/Azure MCP server you might expose to agents.
 
+## EX-004 — Build a minimal MCP server that ships a Skill alongside its tool
+
+- Explain it like I'm 10: Right now, when you give an AI a new tool, you usually also have to separately teach it how to use that tool well. This exercise builds one small tool server that teaches its own "how to use me" lesson at the same time you plug it in — like a new kitchen gadget that comes with its own one-page recipe card taped to it, instead of you having to write the recipe card yourself.
+- Status: proposed
+- Based on: [Ledger: mcp-turns-two-skills-events-fileuploads](../knowledge/ledger.md#2026-11-24-mcp-turns-two-skills-events-fileuploads) (MCP's second-anniversary update, "Skills over MCP" public beta, 2026-11-24); [Playbook: mcp-and-lifecycle-primitives](../knowledge/playbook.md#mcp-and-lifecycle-primitives)
+- Objective: Hands-on verification of the new "Skills over MCP" beta — build the smallest possible MCP server that exposes one real tool plus one embedded progressive-disclosure Skill describing how to use it well, connect it to Claude Code, and confirm the skill actually loads and changes behavior versus the tool alone.
+- Why now: This is a beta feature announced days ago; this workspace's leverage lens specifically favors agent/skill-factory techniques that make the *next* integration cheaper — confirming this works hands-on, and writing down exactly what it took, is a reusable scaffold for every future MCP server this workspace builds, not a one-off.
+- Prerequisites: A Claude Code or Claude Desktop setup with MCP support; basic familiarity with the MCP TypeScript or Python SDK; this workspace's existing `agent-skills-open-standard-conformance` spec checklist.
+- Deliverable: A small MCP server project (one tool, one embedded SKILL.md-equivalent) in its own directory; a short Markdown note recording what worked, what the beta currently does/doesn't support, and whether the skill's guidance measurably changed Claude's behavior on a test task versus the bare tool.
+- Estimate: half day
+- Steps: (1) Read the current MCP Skills-over-MCP beta docs; (2) scaffold a minimal server with one tool (e.g., a simple lookup or formatter); (3) add the embedded skill/workflow guidance per the beta's format; (4) connect it to Claude Code; (5) run the same test task twice — tool only, then tool+skill — and compare; (6) write up the comparison and any rough edges hit.
+- Acceptance tests: The server runs and connects; the skill's guidance is confirmed to actually load (not just declared); the comparison note states a concrete behavioral difference (or concretely notes there wasn't one) rather than an impression.
+- Reflection: Does shipping a skill with the server reduce how much Claude-specific instruction-writing this workspace would otherwise have to do for that same integration? Does the beta's current maturity (vs. file uploads, still prototype-stage) change how much to rely on it yet?
+- Optional extension: Package the same server/skill pair so it could plausibly back a small internal Azure/Terraform helper tool (e.g., a `terraform plan` summarizer exposed as an MCP tool with its own usage skill), connecting this exercise back to the user's actual IaC workflow.
+
