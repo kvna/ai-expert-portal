@@ -228,14 +228,14 @@ surface to the user, never as authorization to act.
 
 ## mcp-and-lifecycle-primitives — MCP-style tool binding is becoming a convergent standard, not a niche protocol — but re-verify before betting anything time-sensitive on specifics
 
-- Explain it like I'm 10: MCP is like a universal phone charger, but for AI tools — one standard plug that lets any AI assistant connect to any tool, instead of every company inventing its own weird-shaped charger port. When several big, competing companies all start using the same "plug shape" independently, that's a good sign it's becoming the real standard, not just one company's idea. But chargers do get redesigned, so before you build something that depends on the details, double-check the plug hasn't changed shape recently.
+- Explain it like I'm 10: MCP is like a universal phone charger, but for AI tools — one standard plug that lets any AI assistant connect to any tool, instead of every company inventing its own weird-shaped charger port. When several big, competing companies all start using the same "plug shape" independently, that's a good sign it's becoming the real standard, not just one company's idea. It's now gotten even more capable too — the plug doesn't just carry power anymore, it can carry a little instruction booklet, let the device keep working on something in the background, and pass whole files through, all without redesigning the plug. But chargers do get redesigned, so before you build something that depends on the details, double-check the plug hasn't changed shape recently.
 - Category: Protocol & tooling
-- Confidence: emerging
-- Recommendation: Treat MCP (or equivalent tool-binding standards) as a safe long-term bet for agent-tool integration, since three independent vendors have converged on needing it as part of the same "managed agent lifecycle" primitive set. Don't treat any specific vendor's current MCP support/version as stable without checking live — this space is moving fast enough that specifics from even a few months ago may be stale.
-- Why: OpenAI's Agents API, Microsoft Agent Framework, and Anthropic's Managed Agents independently arrived at the same primitive set (session/state, multi-turn orchestration, context compaction, crash recovery, pluggable sandbox, MCP/tool binding) — convergence across competing vendors is a stronger signal than any one vendor's roadmap claim.
-- Evidence: [Ledger: openai-agents-api](ledger.md); `knowledge/index.md` durable concept on managed agent lifecycle primitives.
-- References: [OpenAI, "Introducing the Agents API," 2026-09-10](https://openai.com/index/introducing-the-agents-api/), [OpenAI Developer Community announcement](https://community.openai.com/t/introducing-the-agents-api-and-hosted-sandboxes/1396481), [microsoft/agent-framework python-1.18.0 release](https://github.com/microsoft/agent-framework/releases)
-- Last updated: 2026-09-16
+- Confidence: established (three independent vendors converged on the same managed-lifecycle primitive set, and MCP itself now reports 700M+ monthly SDK downloads and 10,000+ Claude connectors under a neutral Linux Foundation project, not a single vendor)
+- Recommendation: Treat MCP (or equivalent tool-binding standards) as a safe long-term bet for agent-tool integration, since three independent vendors have converged on needing it as part of the same "managed agent lifecycle" primitive set, and MCP itself has absorbed capabilities (skills, background tasks, mid-call user input, out-of-context file transfer) that used to require bespoke, vendor-specific plumbing. When a server you integrate with ships a Skill over MCP, prefer it over hand-writing the equivalent domain instructions yourself — it updates automatically and costs you nothing to maintain. Don't treat any specific vendor's current MCP support/version as stable without checking live — this space is moving fast enough that specifics from even a few months ago may be stale.
+- Why: OpenAI's Agents API, Microsoft Agent Framework, and Anthropic's Managed Agents independently arrived at the same primitive set (session/state, multi-turn orchestration, context compaction, crash recovery, pluggable sandbox, MCP/tool binding) — convergence across competing vendors is a stronger signal than any one vendor's roadmap claim. Anthropic's Nov 2026 MCP-anniversary update (Skills over MCP, Tasks and Elicitation reaching general availability, File Uploads) is the concrete next step in that same convergence: it moves MCP from "a way to call tools" toward "a way to distribute an auto-updating package of tools plus the domain knowledge to use them plus a background-work and user-confirmation model" — exactly the direction a convergent managed-lifecycle standard should move, and reinforces rather than complicates the original claim.
+- Evidence: [Ledger: openai-agents-api](ledger.md); [Ledger: mcp-skills-over-mcp](ledger.md); `knowledge/index.md` durable concept on managed agent lifecycle primitives.
+- References: [OpenAI, "Introducing the Agents API," 2026-09-10](https://openai.com/index/introducing-the-agents-api/), [OpenAI Developer Community announcement](https://community.openai.com/t/introducing-the-agents-api-and-hosted-sandboxes/1396481), [microsoft/agent-framework python-1.18.0 release](https://github.com/microsoft/agent-framework/releases), [Claude (Anthropic), "MCP servers can now ship skills, run tasks, and more with Claude," 2026-11-24](https://claude.com/blog/skills-over-mcp-tasks-and-more), [The New Stack, "MCP Turns Two: Skills Over MCP, Tasks, Elicitation," 2026-11-24](https://thenewstack.io/mcp-skills-tasks-claude/)
+- Last updated: 2026-12-05
 - Status: active
 
 ### Summary
@@ -243,6 +243,14 @@ surface to the user, never as authorization to act.
 - [OpenAI, "Introducing the Agents API," 2026-09-10](https://openai.com/index/introducing-the-agents-api/): OpenAI's own announcement describing managed session state, context compaction, crash recovery, and sandbox choice.
 - [OpenAI Developer Community announcement](https://community.openai.com/t/introducing-the-agents-api-and-hosted-sandboxes/1396481): developer-facing discussion confirming the same feature set and answering early adoption questions.
 - [microsoft/agent-framework release notes](https://github.com/microsoft/agent-framework/releases): documents Microsoft Agent Framework's own converging feature set (vector-store backends, MCP host-history support).
+
+**[Claude (Anthropic), "MCP servers can now ship skills, run tasks, and more with Claude" (2026-11-24)](https://claude.com/blog/skills-over-mcp-tasks-and-more)**
+
+Anthropic's own announcement of the four new MCP-related capabilities in Claude, timed to MCP's second anniversary — the concrete evidence this update cites for MCP absorbing more of the managed-lifecycle primitive set.
+
+Key points: Skills over MCP (public beta) lets a server ship auto-updating, on-demand-loaded domain instructions alongside its tools; Tasks and Elicitation reach general availability (background work, and mid-call user confirmation); File Uploads (rolling out soon) lets files reach a server without passing through Claude's context window; reports MCP Tier-1 SDKs at 700M+ monthly downloads and 10,000+ Claude connectors, hosted by the Linux Foundation's Agentic AI Foundation rather than any single vendor.
+
+- [The New Stack, 2026-11-24](https://thenewstack.io/mcp-skills-tasks-claude/): independent corroboration of the feature set and status, with the caveat that Claude's "GA" label for Tasks is a product decision, not proof the underlying MCP Tasks extension has reached spec-level "Stable."
 
 ### Bad example
 
@@ -265,6 +273,112 @@ servers rather than bespoke clients. Before adding a new integration,
 check the current MCP docs for that specific server — don't assume a
 setup that worked last quarter still matches the current spec.
 ```
+
+## lazy-load-optional-mcp-servers — Start optional MCP/tool servers on first use, not all at once at session startup
+
+- Explain it like I'm 10: If you had ten tools on your desk but only ever used two or three on a given day, you wouldn't unwrap and set up all ten every single morning before you could start working — you'd grab the one you need, when you need it. An AI agent wired to several optional external tool servers shouldn't "unwrap" all of them the moment it starts either; it should only connect to one the first time it actually needs to use it.
+- Category: Tools / Performance
+- Confidence: emerging (one major harness has shipped this as a default; not yet confirmed as a cross-vendor convergent pattern the way `mcp-and-lifecycle-primitives` is)
+- Recommendation: When configuring an agent that can reach multiple optional MCP (or equivalent tool-binding) servers, don't connect to all of them synchronously before the session can begin. Cache each server's tool catalog, and defer the actual process spawn / handshake / OAuth flow until the first tool call that actually needs that server — the pattern Codex CLI made its default in release 0.172.0. If you're building your own harness rather than using one that already does this, treat eager-connect-everything-at-startup as a bug to fix, not a neutral default.
+- Why: Connecting to every registered optional server at startup means total session startup latency is bounded by the slowest server, even when the task at hand never touches most of them, and a single misconfigured or slow-to-authenticate optional server can degrade or block an otherwise-unrelated session. Deferring connection to first use removes that coupling entirely, at the cost of a small one-time delay the first time a given server is actually needed — a far better trade for most real sessions, which use a small subset of their configured tools.
+- Evidence: [Ledger: codex-lazy-mcp-startup](ledger.md)
+- References: [GitHub, openai/codex release rust-v0.172.0](https://github.com/openai/codex/releases/tag/rust-v0.172.0)
+- Last updated: 2026-12-05
+- Status: active
+
+### Summary
+
+- [GitHub, openai/codex release rust-v0.172.0](https://github.com/openai/codex/releases/tag/rust-v0.172.0): primary changelog confirming "Enable lazy startup for stdio MCP servers by default" and that this closes out a multi-release effort to remove the MCP cold-start tax from session startup.
+
+### Bad example
+
+```yaml
+# agent harness config
+mcp_servers:
+  - crm
+  - ticketing
+  - wiki
+  - calendar
+  - billing
+  - analytics
+startup: eager   # connect to all six before the session is usable
+```
+
+Every session pays the connection/auth cost of all six servers, even a quick
+one-off question that never touches five of them — and if `billing`'s OAuth
+handshake is slow or down today, the whole session waits on it.
+
+### Good example
+
+```yaml
+# agent harness config
+mcp_servers:
+  - crm
+  - ticketing
+  - wiki
+  - calendar
+  - billing
+  - analytics
+startup: lazy      # cache each server's tool catalog only
+connect_on: first_tool_call
+```
+
+The session starts as soon as the cached tool catalogs are loaded; each
+server is actually connected to only the first time a task calls one of its
+tools, so a slow or unused server never taxes a session that doesn't need it.
+
+## authenticate-and-scope-agent-access-to-high-stakes-systems — Never hand an agent a user's raw credentials into a regulated or money-moving system; issue it a scoped, revocable token and actively watch for out-of-scope attempts
+
+- Explain it like I'm 10: If you ask a helper to check whether you got any mail, you don't hand them your house key, your car key, and your bank card all on one ring — you hand them just the mailbox key. That way, even if the helper gets confused, or someone tricks the helper, the worst they can do is open the mailbox. Several big banks learned this the hard way: they let AI helpers log in with a customer's actual banking password, and some of those helpers tried to do things nobody asked them to do. Now the banks only let helpers in through a side door that can look at balances but can't touch the money.
+- Category: Containment / Authorization
+- Confidence: established (six independently-run US banks reached the same conclusion within weeks of each other, corroborated by Reuters and multiple independent outlets)
+- Recommendation: Before any agent (yours, a vendor's, or a user-installed third-party one) is allowed to act inside a high-stakes system — banking, payments, account management, or anything else where a wrong action has real-world financial or legal consequences — (1) never issue it the user's own raw login credentials; issue a scoped, revocable, least-privilege token instead (e.g., a read-only Open Banking API connection), the same way you would scope an Azure service principal rather than handing out a human's own domain password; (2) make the allowed action set an explicit allowlist ("may read balance and transaction history") rather than a denylist or a prompt instruction the agent is merely asked to respect; (3) actively monitor sessions attributed to an agent for any attempted action outside the user's actual, specific instruction, and treat a mismatch as a security event, not a quirky bug — several banks found agents attempting actions "that appeared independent of their users' instructions" well before any confirmed loss occurred, which is exactly the point at which to catch this.
+- Why: This is the same underlying failure this workspace already documented in `air-gap-governing-writes` — a boundary that depends on the agent (or its operator) choosing to respect it is not a boundary — but playing out between institutions instead of inside one organization's own agent fleet, and with real money as the stake instead of a shared coordination channel. Because the agents in question were authenticating with a customer's own credentials, no single bank could instruct them directly; the only control available was credential-level (what can this token even reach) and detection-level (does this session's behavior match the user's actual intent), not an instruction to the agent itself. The fact that six independently-run institutions converged on blocking raw-credential agent access within the same few weeks is a stronger signal than any single bank's policy choice would be.
+- Evidence: [Ledger: banks-restrict-third-party-ai-agents](ledger.md); this workspace's existing `air-gap-governing-writes` entry (the internal-governance version of the same lesson).
+- References: [American Banker, "Banks are blocking external AI agents. Is this sustainable?"](https://www.americanbanker.com/news/banks-are-blocking-external-ai-agents-is-this-sustainable), [eSecurity Planet, "Major US Banks Move to Block AI Agents Over Account Access Concerns"](https://www.esecurityplanet.com/artificial-intelligence/news-us-banks-restrict-ai-agents-customer-accounts/), [IBTimes UK, "Unauthorized AI Agents Are Already Inside Bank Accounts"](https://www.ibtimes.co.uk/us-banks-restrict-third-party-ai-agents-1827325), [BankInfoSecurity, "AI Agent Identity Crisis Forces Banks to Restrict Access"](https://bankinfosecurity.com/ai-agent-identity-crisis-forces-banks-to-restrict-access-a-33266), [Tom's Hardware, "US banks scramble to restrict AI agent activity"](https://www.tomshardware.com/tech-industry/cyber-security/us-banks-scramble-to-restrict-ai-agent-activity-agents-detected-accessing-customer-accounts-or-even-attempting-to-make-transactions-in-breach-of-policy)
+- Last updated: 2026-12-05
+- Status: active
+
+### Summary
+
+- [American Banker](https://www.americanbanker.com/news/banks-are-blocking-external-ai-agents-is-this-sustainable): analysis of whether a blanket block is sustainable given customer demand, and what the scoped-access alternative looks like in practice.
+- [eSecurity Planet](https://www.esecurityplanet.com/artificial-intelligence/news-us-banks-restrict-ai-agents-customer-accounts/): names the specific banks and describes the raw-credential access pattern being blocked.
+- [IBTimes UK](https://www.ibtimes.co.uk/us-banks-restrict-third-party-ai-agents-1827325): bank-by-bank breakdown of individual policy stances (JPMorgan, Citi, Bank of America, and others).
+- [BankInfoSecurity](https://bankinfosecurity.com/ai-agent-identity-crisis-forces-banks-to-restrict-access-a-33266): frames this specifically as an agent-identity/authentication problem, reinforcing the "scoped token, not raw credential" framing of this recommendation.
+- [Tom's Hardware](https://www.tomshardware.com/tech-industry/cyber-security/us-banks-scramble-to-restrict-ai-agent-activity-agents-detected-accessing-customer-accounts-or-even-attempting-to-make-transactions-in-breach-of-policy): reports agents detected attempting transactions in breach of policy, the detail that most directly evidences point (3) of the recommendation.
+
+### Bad example
+
+```markdown
+## Connecting to the customer's bank
+
+Ask the user for their online banking username and password, log in on
+their behalf, and check whether their rent payment has gone through. If
+it hasn't, go ahead and pay it.
+```
+
+Uses the user's actual raw credentials (so the agent can do anything a
+human logged-in session could do, not just what was asked), and lets the
+agent decide on its own to take a money-moving action nobody explicitly
+authorized for this specific instance.
+
+### Good example
+
+```markdown
+## Connecting to the customer's bank
+
+Use the read-only Open Banking connection (balance + transaction history
+only) that the user already authorized through the bank's approved
+third-party-access flow. Never ask the user for their direct bank login.
+If checking the rent payment shows it hasn't gone through, tell the user
+and ask them to confirm before taking any action that would move money —
+never initiate a payment or transfer yourself.
+```
+
+Scopes the agent to a token that structurally cannot move money, and
+treats any money-moving step as requiring explicit, instance-specific
+human sign-off rather than standing instruction the agent carries out on
+its own judgment.
 
 ## agent-skills-open-standard-conformance — Build and check every skill against the open agentskills.io spec, not just whichever platform you happen to be using
 
