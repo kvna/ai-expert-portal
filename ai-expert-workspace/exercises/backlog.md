@@ -48,3 +48,18 @@ Statuses: `proposed`, `accepted`, `in-progress`, `completed`, `retired`.
 - Reflection: For governed/regulated environments, does "managed" reduce operational risk (less custom code to audit) or increase it (data/tool calls now transit a vendor control plane you don't operate)?
 - Optional extension: Repeat the comparison using a task that requires calling an MCP server you control, and note any differences in how each harness handles MCP auth/session lifecycle — directly relevant to any future Terraform/Azure MCP server you might expose to agents.
 
+## EX-004 — Build a minimal MCP server that delivers a skill over MCP, and document what a connecting user actually sees versus what can change silently afterward
+
+- Explain it like I'm 10: You're going to build your own tiny "store" that hands out a tool plus an instruction card the moment someone connects to it — the exact thing Anthropic just made possible for real MCP servers. Then you write down, honestly, what a person connecting to your store would actually notice they're agreeing to, versus what you could change later without them ever seeing a pop-up about it.
+- Status: proposed
+- Based on: [Ledger: mcp-protocol-evolution](../knowledge/ledger.md#2026-11-mcp-protocol-evolution-mcp-drops-its-stateful-core-for-a-versioned-extensions-model-anthropic-then-lets-mcp-servers-hand-claude-a-skill-run-background-tasks-and-pause-mid-task-for-approval-all-without-a-separate-install) (MCP spec 2026-07-28 revision; Anthropic's "Skills over MCP" announcement, 2026-11-24)
+- Objective: Turn the playbook's `mcp-delivered-skills-have-no-install-moment` recommendation from a read-about-it concern into something you've actually built and poked at, so the governance gap (no discrete install/review moment) is concrete rather than theoretical the next time you're deciding whether to approve an MCP connection for a client or your own workspace.
+- Why now: This delivery mechanism is new (public beta, Nov 2026) and squarely in AIExpert's agent/skill-factory leverage lens — understanding it now, while it's small and inspectable, compounds into every future MCP-server-approval decision rather than being relearned from an incident later.
+- Prerequisites: Basic MCP server scaffolding (any language with an MCP SDK); a Claude Code or Claude.ai connection capable of the Skills-over-MCP beta.
+- Deliverable: A minimal MCP server exposing one trivial tool plus one skill delivered over MCP; a short Markdown writeup of exactly what the connecting client shows/approves at connection time, and a demonstration (even a manual one) of changing the served skill content afterward without a new install/approval event.
+- Estimate: half day
+- Steps: (1) Scaffold a minimal MCP server with one tool; (2) add a skill served alongside it per the current MCP extensions spec; (3) connect a client and record exactly what approval UI/text appears; (4) edit the served skill content and reconnect/refresh, recording whether the client surfaces that change at all; (5) write up the gap between what was approved and what could silently change.
+- Acceptance tests: The server actually runs and serves a skill a real client loads; the writeup names a concrete approval moment (or its absence) rather than a general statement.
+- Reflection: If you were approving this MCP server for a client's regulated environment, what compensating control (logging, periodic re-capture, publisher allowlist) would you require given what you just observed?
+- Optional extension: Point Terraform/Azure governance habits at this — sketch what a "server-delivered-skill change log" would need to look like to satisfy an audit requirement, the same way you'd log a config drift in infrastructure.
+
