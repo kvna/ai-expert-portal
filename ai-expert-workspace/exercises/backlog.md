@@ -48,3 +48,18 @@ Statuses: `proposed`, `accepted`, `in-progress`, `completed`, `retired`.
 - Reflection: For governed/regulated environments, does "managed" reduce operational risk (less custom code to audit) or increase it (data/tool calls now transit a vendor control plane you don't operate)?
 - Optional extension: Repeat the comparison using a task that requires calling an MCP server you control, and note any differences in how each harness handles MCP auth/session lifecycle — directly relevant to any future Terraform/Azure MCP server you might expose to agents.
 
+## EX-004 — Run Anthropic's harness-audit and prompt-audit skills against this workspace's own AIExpert setup
+
+- Explain it like I'm 10: Like finally taking off your old training wheels to see if you can ride without them — except here you don't just guess, you actually time yourself with and without them and write down which is faster.
+- Status: proposed
+- Based on: [Ledger: unhobbling-agent-harnesses](../knowledge/ledger.md#unhobbling-agent-harnesses) (Anthropic's harness-audit/prompt-audit skills, Dec 2026); [Playbook: audit-harness-for-model-bitrot](../knowledge/playbook.md)
+- Objective: Find out, with a measurement rather than a guess, whether any instruction in `ai-expert.md` (or this workspace's Codex counterpart) is scaffolding left over for a weaker/older model than the one actually running it now.
+- Why now: This is the first time this workspace has a ready-made, Anthropic-authored tool built exactly for this question, instead of having to design the audit from scratch.
+- Prerequisites: Claude Code with access to the public `anthropics/skills` repo (or the two files copied locally: `skills/claude-api/shared/harness-audit.md`, `prompt-audit.md`); a small fixed eval set (reuse or extend EX-001's five regression prompts).
+- Deliverable: A short audit report (Markdown) listing every flagged anti-pattern in `ai-expert.md` with its confidence level (High/Medium/Low), a proposed diff for the highest-confidence findings, and before/after eval results for whichever one you actually test.
+- Estimate: 30–60 min
+- Steps: (1) Run `prompt-audit` against `.claude/agents/ai-expert.md`; (2) run `harness-audit` against the operating-mode logic described in it (and any wrapper code, if one exists); (3) for the single highest-confidence finding, run the existing 5-prompt regression set with and without it; (4) record cost/behavior difference, if any; (5) do **not** apply the change — per this workspace's own boundary, governing-instruction changes need a proposal and explicit user approval.
+- Acceptance tests: The audit report cites specific lines/sections of `ai-expert.md`, not generic advice; at least one finding is actually measured (eval run before/after), not just flagged; no change is applied without going through `proposals/`.
+- Reflection: Did anything in AIExpert's own instructions turn out to be scaffolding for an earlier, weaker model rather than a genuinely load-bearing rule? How would you tell the difference between "this is model-specific cruft" and "this is a safety boundary that should never be removed regardless of model capability"?
+- Optional extension: Run the same audit against a Terraform-plan-reviewing agent prompt (if one exists in this user's other projects) — a domain where over-specified, rigid step scripts are a common and costly anti-pattern.
+
