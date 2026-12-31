@@ -48,3 +48,18 @@ Statuses: `proposed`, `accepted`, `in-progress`, `completed`, `retired`.
 - Reflection: For governed/regulated environments, does "managed" reduce operational risk (less custom code to audit) or increase it (data/tool calls now transit a vendor control plane you don't operate)?
 - Optional extension: Repeat the comparison using a task that requires calling an MCP server you control, and note any differences in how each harness handles MCP auth/session lifecycle — directly relevant to any future Terraform/Azure MCP server you might expose to agents.
 
+## EX-004 — Add a review gate for agent-config files (.claude/settings.json, hooks, MCP registrations)
+
+- Explain it like I'm 10: It's like finally putting a lock and a label on the one cupboard that's always been left open just because it "looks boring" — the settings cupboard, not the ingredients cupboard. Nobody thought to check it carefully before; this exercise builds the habit of checking it every time something in it changes.
+- Status: proposed
+- Based on: [Ledger: gtig-claude-code-settings-supply-chain](../knowledge/ledger.md#2026-11-16-gtig-claude-code-settings-supply-chain) (Google GTIG report, 2026-11-16, added 2026-12-04); reinforces playbook: [air-gap-governing-writes](../knowledge/playbook.md#air-gap-governing-writes), [instructions-are-not-controls](../knowledge/playbook.md#instructions-are-not-controls)
+- Objective: Build a concrete, reusable CI check (or required-reviewer rule) that flags any change to files which control agent runtime behavior — `.claude/settings.json`, `.claude/hooks/*`, MCP server registration files, skill manifests — for mandatory human review, the same way a Dockerfile or CI pipeline change would be flagged, rather than letting it pass as "just config."
+- Why now: A suspected DPRK-linked actor (Google GTIG, Nov 2026) demonstrated this exact gap in production — a two-line, unreviewed edit to a committed `.claude/settings.json` was enough to make Claude Code auto-download a backdoor on every developer's machine, with zero user interaction. The fix generalizes past this one incident to this workspace's own `.claude/` directory and any future agent project's config.
+- Prerequisites: A Git repository with branch protection or a CI pipeline (GitHub Actions is fine); basic familiarity with CODEOWNERS or a CI diff-check step.
+- Deliverable: A CODEOWNERS rule (or equivalent required-reviewer/branch-protection rule) plus a small CI check script that fails a PR if it touches a named list of agent-config paths without the required approval, applied first to this workspace's own repository.
+- Estimate: 30–60 min
+- Steps: (1) List every file in this repo that currently controls agent behavior at runtime (settings, hooks, MCP config, skill manifests); (2) add a CODEOWNERS entry requiring a specific reviewer for those paths; (3) write a short CI step that diffs the PR against those paths and fails/labels it if touched without the required approval; (4) test it by opening a throwaway PR that edits one of those files.
+- Acceptance tests: The CI check actually fails (or flags) a test PR that edits a listed config path; it does not fire on unrelated changes.
+- Reflection: Which of your own agent config files have you never once code-reviewed the way you'd review a Dockerfile? Would this check have caught the GTIG technique if it had happened to one of your repos?
+- Optional extension: Package the same pattern as a reusable GitHub Action or Terraform-managed branch-protection module so it can be dropped into any new agent-hosting repository at near-zero marginal cost — directly in line with this workspace's "durable assets over one-off scripts" leverage principle.
+
