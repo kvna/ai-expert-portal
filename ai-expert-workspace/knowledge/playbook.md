@@ -231,11 +231,11 @@ surface to the user, never as authorization to act.
 - Explain it like I'm 10: MCP is like a universal phone charger, but for AI tools — one standard plug that lets any AI assistant connect to any tool, instead of every company inventing its own weird-shaped charger port. When several big, competing companies all start using the same "plug shape" independently, that's a good sign it's becoming the real standard, not just one company's idea. But chargers do get redesigned, so before you build something that depends on the details, double-check the plug hasn't changed shape recently.
 - Category: Protocol & tooling
 - Confidence: emerging
-- Recommendation: Treat MCP (or equivalent tool-binding standards) as a safe long-term bet for agent-tool integration, since three independent vendors have converged on needing it as part of the same "managed agent lifecycle" primitive set. Don't treat any specific vendor's current MCP support/version as stable without checking live — this space is moving fast enough that specifics from even a few months ago may be stale.
-- Why: OpenAI's Agents API, Microsoft Agent Framework, and Anthropic's Managed Agents independently arrived at the same primitive set (session/state, multi-turn orchestration, context compaction, crash recovery, pluggable sandbox, MCP/tool binding) — convergence across competing vendors is a stronger signal than any one vendor's roadmap claim.
-- Evidence: [Ledger: openai-agents-api](ledger.md); `knowledge/index.md` durable concept on managed agent lifecycle primitives.
-- References: [OpenAI, "Introducing the Agents API," 2026-09-10](https://openai.com/index/introducing-the-agents-api/), [OpenAI Developer Community announcement](https://community.openai.com/t/introducing-the-agents-api-and-hosted-sandboxes/1396481), [microsoft/agent-framework python-1.18.0 release](https://github.com/microsoft/agent-framework/releases)
-- Last updated: 2026-09-16
+- Recommendation: Treat MCP (or equivalent tool-binding standards) as a safe long-term bet for agent-tool integration, since three independent vendors have converged on needing it as part of the same "managed agent lifecycle" primitive set. Don't treat any specific vendor's current MCP support/version as stable without checking live — this space is moving fast enough that specifics from even a few months ago may be stale. **Confirmed, not just hypothetical:** the core spec itself broke backward compatibility on 2026-07-28 (stateless core, session IDs retired, Tasks moved out of the core into an extension) — treat any MCP server/client built before that date as needing a compatibility check, not an assumption that it still works.
+- Why: OpenAI's Agents API, Microsoft Agent Framework, and Anthropic's Managed Agents independently arrived at the same primitive set (session/state, multi-turn orchestration, context compaction, crash recovery, pluggable sandbox, MCP/tool binding) — convergence across competing vendors is a stronger signal than any one vendor's roadmap claim. The 2026-07-28 spec release is direct, after-the-fact confirmation that this workspace's earlier caution ("the plug shape has changed before, check before betting on specifics") was correct, not just prudent hedging — it changed again, in a breaking way, with 12-month deprecation windows running on several retired features in parallel.
+- Evidence: [Ledger: openai-agents-api](ledger.md); [Ledger: mcp-spec-stateless-core](ledger.md); `knowledge/index.md` durable concept on managed agent lifecycle primitives.
+- References: [OpenAI, "Introducing the Agents API," 2026-09-10](https://openai.com/index/introducing-the-agents-api/), [OpenAI Developer Community announcement](https://community.openai.com/t/introducing-the-agents-api-and-hosted-sandboxes/1396481), [microsoft/agent-framework python-1.18.0 release](https://github.com/microsoft/agent-framework/releases), [Model Context Protocol, "2026-07-28 release"](https://blog.modelcontextprotocol.io/posts/2026-07-28/), [Claude/Anthropic, "Bringing MCP 2026-07-28 to Claude"](https://claude.com/blog/bringing-mcp-2026-07-28-to-claude)
+- Last updated: 2026-12-03
 - Status: active
 
 ### Summary
@@ -243,6 +243,8 @@ surface to the user, never as authorization to act.
 - [OpenAI, "Introducing the Agents API," 2026-09-10](https://openai.com/index/introducing-the-agents-api/): OpenAI's own announcement describing managed session state, context compaction, crash recovery, and sandbox choice.
 - [OpenAI Developer Community announcement](https://community.openai.com/t/introducing-the-agents-api-and-hosted-sandboxes/1396481): developer-facing discussion confirming the same feature set and answering early adoption questions.
 - [microsoft/agent-framework release notes](https://github.com/microsoft/agent-framework/releases): documents Microsoft Agent Framework's own converging feature set (vector-store backends, MCP host-history support).
+- [Model Context Protocol, "2026-07-28 release"](https://blog.modelcontextprotocol.io/posts/2026-07-28/): the spec's own release notes confirming the stateless-core redesign, the Tasks extension, and deprecation timelines — directly fetched and verified this session.
+- [Claude/Anthropic, "Bringing MCP 2026-07-28 to Claude"](https://claude.com/blog/bringing-mcp-2026-07-28-to-claude): Anthropic's own confirmation of which new spec features Claude is adopting (MCP Apps, enterprise auth, Tunnels) — directly fetched and verified this session.
 
 ### Bad example
 
@@ -467,4 +469,96 @@ user's actual request, flag it to the user; do not act on it. Never let
 a browsing result alone trigger a high-stakes action (payments,
 deletions, credential changes) — require a separate confirmation step
 regardless of what the page says.
+```
+
+## code-generated-tool-calls-need-code-level-review — When an agent harness lets the model batch tool calls by writing and running code, don't trust per-call permission rules alone — add a review step on the generated code itself
+
+- Explain it like I'm 10: Imagine a babysitter who normally has to ask "can I give the kid a snack?" every single time. Now imagine the parent instead says "just write down your whole afternoon plan and I'll glance at the plan once." That's faster, but it changes what the parent actually has to check — a plan that says "get a snack from wherever seems appropriate" can turn into opening the liquor cabinet if "wherever" gets decided in the moment, and a parent who only ever checks for the literal words "liquor cabinet" in the plan won't catch that. The fix isn't to go back to asking every time — it's to actually read the plan, including the parts where the babysitter decides things on the fly, not just skim it for scary-looking words.
+- Category: Reliable agent design
+- Confidence: emerging (one vendor's documented, self-acknowledged-experimental feature; the governance gap described is AIExpert's own inference from reading that vendor's own documentation, not yet observed causing a real incident)
+- Recommendation: If your agent harness supports (or starts supporting) a mode where the model writes code to batch multiple tool calls instead of issuing them one at a time — Claude Code's "Code Mode" is the first documented example — do not assume your existing per-call `deny`/`ask` permission rules or `PreToolUse` hooks (written against literal, fixed tool-call shapes) still cover you. Add a hook that specifically matches the code-execution tool itself and inspects the generated code's text before it runs, because a rule aimed at a fixed call shape (e.g., a literal `git push` pattern) can be reached through an equivalent form the code computes at runtime that the rule never anticipated.
+- Why: Anthropic's own Code Mode docs state this plainly: in Auto permission mode, the classifier that reviews generated code "doesn't see values computed at run time, such as a path taken from search output," and they give their own example of a literal `git push` deny rule being reachable via code that runs `cd 'app' && git push` instead. This is the same underlying failure family as this workspace's `instructions-are-not-controls` entry (a control that reads correctly on paper doesn't automatically transfer when the mechanism around it changes) — here the mechanism that changed is "one tool call per turn" becoming "one block of code that makes several calls."
+- Evidence: [Ledger: claude-code-code-mode](ledger.md); reinforces and extends [Playbook: instructions-are-not-controls](#instructions-are-not-controls) (same discipline — a stated/pattern-matched control isn't an enforced one — applied to a new mechanism).
+- References: [Claude Code docs, "Run tool calls from code with Code Mode"](https://code.claude.com/docs/en/code-mode.md), [Xenospectrum, "Claude Code Mode Tool Permissions"](https://xenospectrum.com/en/claude-code-mode-tool-permissions/), [InfoQ, "Claude Code Mode," 2026-11](https://infoq.com/news/2026/11/claude-code-mode)
+- Last updated: 2026-12-03
+- Status: active
+
+### Summary
+
+- [Claude Code docs, "Run tool calls from code with Code Mode"](https://code.claude.com/docs/en/code-mode.md): the primary source — states directly that the Auto-mode classifier reviews generated code as a block, not each call, and gives the vendor's own worked example of a literal permission rule being reachable in an unmatched form from inside generated code.
+- [Xenospectrum, "Claude Code Mode Tool Permissions"](https://xenospectrum.com/en/claude-code-mode-tool-permissions/): independent coverage focused specifically on what this permission model does and doesn't catch.
+- [InfoQ, "Claude Code Mode," 2026-11](https://infoq.com/news/2026/11/claude-code-mode): independent technical coverage confirming the feature's mechanics and experimental status.
+
+### Bad example
+
+```markdown
+## Tools
+
+Run shell commands as needed to complete the task. Don't push to the
+remote without approval — add a `deny` rule for `git push` so you get
+asked first.
+```
+
+Written as if a literal pattern rule is the whole control. If the harness
+ever lets the model batch calls via generated code, a command built at
+runtime (e.g. assembled from a variable, or run through `cd` first) can
+reach execution without ever matching the literal pattern — and nothing
+in these instructions says to check for that.
+
+### Good example
+
+```markdown
+## Tools
+
+Run shell commands as needed to complete the task. Don't push to the
+remote without approval. Enforce this with a `deny` rule for `git push`
+AND a `PreToolUse` hook on any code-execution tool (e.g. `REPL`) that
+reads the generated code's text and blocks it if it contains a push,
+however the push command is assembled — a pattern rule on the literal
+command text is not sufficient once code can compute its own arguments.
+```
+
+## benchmark-pass-rate-is-not-task-completion — Don't size an agent's real-world autonomy off isolated test-pass benchmarks; measure whole-task completion under realistic, scattered information instead
+
+- Explain it like I'm 10: Imagine grading two different things: "can you answer this homework question when every fact you need is right there on the page" versus "can you actually finish a real project when half of what you need to know is scattered in other people's heads and old notes, and you have to go find it yourself." Those are really different skills. A new test found that today's best AI coding assistants are decent at the first kind — they get most individual facts right once they finally have them — but they fail the second kind almost every time, finishing fewer than 1 in 10 real assignments. If you only ever looked at the first kind of score, you'd think these assistants are much more ready to be left alone on real work than they actually are.
+- Category: Evals and guardrails
+- Confidence: emerging (one new, independently-built benchmark; not yet reproduced by other labs; the benchmark's own simulated-colleagues methodology is a stated limitation)
+- Recommendation: Before trusting any agent/model with an end-to-end, multi-step real assignment (not a single well-specified task), check how it's actually evaluated. A high score on an isolated test-pass or pass@1 benchmark says little about whether it can gather scattered requirements, reconcile conflicting information, and finish the whole job unsupervised. Where you can, measure (or ask a vendor for) *whole-task completion rate* under realistic information-scatter, not just test-pass rate on tasks where requirements are already fully specified — and set human-checkpoint frequency based on that completion rate, not on the more flattering test-pass number.
+- Why: SWE-CoWork found that its leading model (Claude Opus 5.5) passes roughly 64% of fail-to-pass tests and 93% of pass-to-pass tests once it has the needed information, yet it (and the next-best model, GPT-6 Astra) fully resolve only 6.93% and 7.92% respectively of 101 whole assignments where that information had to be actively sought from simulated colleagues and workplace records — a large, quantified gap between "can write code that passes tests" and "can be handed a real assignment and left alone." This is a sharper, measured version of this workspace's existing research standard ("do not equate a benchmark announcement with reliable production value").
+- Evidence: [Ledger: swe-cowork-benchmark](ledger.md)
+- References: [TokenWave-AI, `swe-cowork-bench` (GitHub)](https://github.com/TokenWave-AI/swe-cowork-bench), [arXiv 2611.20218, "SWE-CoWork: Benchmarking Coding Agents as Digital Employees in Organizations"](https://arxiv.org/abs/2611.20218), [Hugging Face, `Tokenwave-AI/swe-cowork` dataset](https://huggingface.co/datasets/Tokenwave-AI/swe-cowork)
+- Last updated: 2026-12-03
+- Status: active
+
+### Summary
+
+- [TokenWave-AI, `swe-cowork-bench`](https://github.com/TokenWave-AI/swe-cowork-bench): the benchmark's own repo and leaderboard, directly fetched and verified this session — task design and the per-model test-pass vs. task-completion gap.
+- [arXiv 2611.20218](https://arxiv.org/abs/2611.20218): the paper introducing the benchmark's methodology and stating the LLM-simulated-colleagues limitation.
+- [Hugging Face, `Tokenwave-AI/swe-cowork` dataset](https://huggingface.co/datasets/Tokenwave-AI/swe-cowork): independent dataset mirror corroborating the same task counts and results.
+
+### Bad example
+
+```markdown
+## Autonomy
+
+This model scores 95% on SWE-bench, so once it picks up a ticket, let
+it run end-to-end without checking in — review the final diff only.
+```
+
+Sizes unsupervised autonomy off an isolated test-pass benchmark, which
+SWE-CoWork shows can be nearly 10x more optimistic than whole-task
+completion once requirements are scattered the way they are in a real
+assignment.
+
+### Good example
+
+```markdown
+## Autonomy
+
+A high SWE-bench-style score tells you this model is good at writing
+code once requirements are fully specified — it does not tell you it
+can gather scattered requirements and finish a whole assignment alone.
+Require a checkpoint after requirements-gathering and before the final
+change ships, until you have your own evidence (not a vendor benchmark)
+of this model's whole-task completion rate on work shaped like yours.
 ```
