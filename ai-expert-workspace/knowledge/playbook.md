@@ -266,28 +266,80 @@ check the current MCP docs for that specific server — don't assume a
 setup that worked last quarter still matches the current spec.
 ```
 
+## design-for-async-tool-calls — When a tool call is genuinely slow, give the agent other real work to do while it waits instead of blocking the whole loop
+
+- Explain it like I'm 10: Imagine a cook who, the moment bread goes in the oven, just stands frozen staring at the oven door for 20 minutes doing nothing else, instead of chopping vegetables for the next dish while it bakes. That's how most AI tool calls work today — the AI just waits. A newer pattern lets the AI say "tell me when that's done" and keep doing other useful, independent work in the meantime, then come back and deal with the result once it's ready.
+- Category: Agent orchestration
+- Confidence: emerging (one vendor, Anthropic, has shipped this at GA; no second vendor has shipped an equivalent primitive yet, so treat it as a pattern worth adopting, not yet a converged cross-vendor standard)
+- Recommendation: For any agent you build that calls a genuinely slow tool (a test suite, a Terraform plan/apply, a large dataset scan, a multi-document search) and has other independent work it could do meanwhile, design the orchestration so the slow call doesn't block the whole loop — mark it as deferred/async and give the agent something real to do in parallel, rather than defaulting every tool call to synchronous. Don't reach for this as a blanket "make everything async" rule, though: it only pays off when there is genuinely independent work available while waiting; a tool call that blocks the very next step gains nothing from being async and just adds API-contract complexity (your application still has to track which calls are outstanding and deliver each result or confirmation back when ready).
+- Why: Anthropic's own worked example — writing release notes while a 20-minute test suite runs, then investigating any failures once results land — is a concrete, reusable template for exactly the kind of agent most likely to be built in this workspace (one that runs IaC plans, CI, or long scans as part of its job). The orchestration burden sits with the calling application, not the model, so this is a design decision to make deliberately per tool call, not a setting to flip on everywhere.
+- Evidence: [Ledger: claude-async-tools-managed-agents-ga](ledger.md); reinforces [Playbook: mcp-and-lifecycle-primitives](#mcp-and-lifecycle-primitives) (another primitive in the same convergent "managed agent lifecycle" set, though currently single-vendor)
+- References: [Anthropic/Claude, "Keep agents working while they wait for tools," 2026-12-09](https://claude.com/blog/async-tools), [Claude Platform docs, "Claude Managed Agents overview"](https://platform.claude.com/docs/en/managed-agents/overview), [Unite.AI, "Anthropic Makes Async Tools Generally Available in the Messages API"](https://www.unite.ai/anthropic-makes-async-tools-generally-available-in-the-messages-api/)
+- Last updated: 2026-12-14
+- Status: active
+
+### Summary
+
+**[Anthropic/Claude, "Keep agents working while they wait for tools" (2026-12-09)](https://claude.com/blog/async-tools)**
+
+Anthropic's own announcement, read directly by this session, of async tool calls reaching general availability in the Messages API for Claude Opus 4.8+.
+
+Key points: per-call opt-in, not a global switch; the calling application must explicitly flag a call as deferred and later deliver the result; worked example is Claude writing release notes while tests run, then triaging failures; in Claude Managed Agents (public beta) it's a session-level setting letting Claude and subagents keep responding to the user while tools run.
+
+- [Claude Platform docs](https://platform.claude.com/docs/en/managed-agents/overview): technical reference for the beta header and session configuration needed to enable this.
+- [Unite.AI](https://www.unite.ai/anthropic-makes-async-tools-generally-available-in-the-messages-api/): independent coverage emphasizing that the orchestration burden lands on the calling application, not Claude.
+
+### Bad example
+
+```markdown
+## Tools
+
+Run `terraform plan`, wait for it to complete, then run the test
+suite, wait for it to complete, then write the summary. Each step
+blocks until the previous tool call finishes, even on steps that
+don't depend on each other.
+```
+
+### Good example
+
+```markdown
+## Tools
+
+While the test suite runs (mark this tool call as async), draft the
+release notes and check for any outstanding review comments — both
+are independent of the test results. Once the test result arrives,
+incorporate it and triage any failures before finalizing.
+```
+
 ## agent-skills-open-standard-conformance — Build and check every skill against the open agentskills.io spec, not just whichever platform you happen to be using
 
 - Explain it like I'm 10: Imagine you write instructions for a new kid at school on "how our class works." If you write them using words only your teacher understands, the instructions are useless the day you switch schools. But if you write them in plain, standard language any school could follow, the same instructions work everywhere you go. There's now an actual agreed-on "plain language" for writing instructions AI helpers use (called Agent Skills), and dozens of different AI companies have agreed to read it the same way. So when you write a new skill, check it against that shared rulebook — not just "does Claude understand this" — so it keeps working no matter which AI helper reads it next.
 - Category: Agent/skill factories
-- Confidence: emerging (spec and adoption are real and independently corroborated; the ~40-platform count rests on one secondary source, not independently re-verified by AIExpert)
+- Confidence: emerging (spec and adoption are real and independently corroborated; the platform-count figures rest on secondary sources, not independently re-verified by AIExpert) — strengthened 2026-12-14: the standard is now governed by a named multi-vendor foundation, not by Anthropic alone, which is independent corroborating evidence this is a durable bet, not just a well-intentioned single-vendor promise.
 - Recommendation: When building or reviewing any skill/SKILL.md (in this workspace or elsewhere), check it against the public agentskills.io spec — `name` matches the folder name, lowercase-hyphen only; `description` states what+when in under 1024 chars; the SKILL.md body stays under roughly 5000 tokens/500 lines; detail is pushed into `references/`/`scripts/`/`assets/`, loaded only on demand — rather than only against whatever one platform happens to load it. Where practical, run it through the `skills-ref validate` reference tool. Treat "does this validate against the open spec" as a cheap, durable quality bar for every new skill, not a one-time nice-to-have.
-- Why: A skill written only for Claude's specific quirks is a one-off asset; a skill that also validates against the vendor-neutral spec transfers to the roughly 40 platforms (Codex, Copilot, Cursor, Gemini CLI, Goose, and others) that have reportedly adopted it, for close to zero extra cost. This is exactly the "cross-platform agent portfolio" leverage this workspace already practices manually (its own Claude subagent and Codex skill files) — the spec turns an informal convention into a checkable one.
-- Evidence: [Ledger: agent-skills-open-standard](ledger.md)
-- References: [agentskills.io/specification](https://agentskills.io/specification), [github.com/agentskills/agentskills](https://github.com/agentskills/agentskills), [Anthropic, "Introducing Agent Skills"](https://www.anthropic.com/news/skills), [SiliconANGLE, 2025-12-18](https://siliconangle.com/2025/12/18/anthropic-makes-agent-skills-open-standard/), [VentureBeat](https://venturebeat.com/ai/anthropic-launches-enterprise-agent-skills-and-opens-the-standard), [Agentman, "The Agent Skills Ecosystem in 2026"](https://agentman.ai/blog/agent-skills-ecosystem-report-2026)
-- Last updated: 2026-09-16
+- Why: A skill written only for Claude's specific quirks is a one-off asset; a skill that also validates against the vendor-neutral spec transfers to the dozens of platforms (Codex, Copilot, Cursor, Gemini CLI, Goose, and others) that have reportedly adopted it, for close to zero extra cost. This is exactly the "cross-platform agent portfolio" leverage this workspace already practices manually (its own Claude subagent and Codex skill files) — the spec turns an informal convention into a checkable one. As of 2026-10-22, Anthropic formally donated the standard's name, logo, GitHub org, and domain to the Agentic AI Foundation (AAIF, a Linux Foundation fund it co-founded with Block and OpenAI, and to which it had already donated MCP) — governance now sits with named individual maintainers from multiple companies, not one vendor's product roadmap, which materially reduces the risk of building against this spec long-term.
+- Evidence: [Ledger: agent-skills-open-standard](ledger.md), [Ledger: agent-skills-donated-to-aaif](ledger.md)
+- References: [agentskills.io/specification](https://agentskills.io/specification), [github.com/agentskills/agentskills](https://github.com/agentskills/agentskills), [Anthropic, "Introducing Agent Skills"](https://www.anthropic.com/news/skills), [SiliconANGLE, 2025-12-18](https://siliconangle.com/2025/12/18/anthropic-makes-agent-skills-open-standard/), [VentureBeat](https://venturebeat.com/ai/anthropic-launches-enterprise-agent-skills-and-opens-the-standard), [Agentman, "The Agent Skills Ecosystem in 2026"](https://agentman.ai/blog/agent-skills-ecosystem-report-2026), [Anthropic, "Donating Agent Skills to the Agentic AI Foundation," 2026-10-22](https://www.anthropic.com/news/donating-agent-skills-to-the-agentic-ai-foundation), [TechRepublic, "Anthropic Hands Over Agent Skills Standard Used by 70+ Platforms"](https://www.techrepublic.com/article/news-anthropic-agent-skills-foundation-handover/)
+- Last updated: 2026-12-14
 - Status: active
 
 ### Summary
 
 - [agentskills.io/specification](https://agentskills.io/specification): the primary, authoritative spec defining the SKILL.md format, frontmatter rules, and progressive-disclosure loading model.
 - [github.com/agentskills/agentskills](https://github.com/agentskills/agentskills): the reference repo, ships the `skills-ref validate` conformance tool.
+- [TechRepublic](https://www.techrepublic.com/article/news-anthropic-agent-skills-foundation-handover/): independent press corroboration of the AAIF governance handover and a reported 70+ platform adoption figure.
 
 **[Anthropic, "Introducing Agent Skills"](https://www.anthropic.com/news/skills)**
 
 Anthropic's own announcement introducing Agent Skills — a standard way of packaging instructions, scripts, and supporting resources into a portable format (a SKILL.md file plus optional directories) that Claude and other agents can load on demand.
 
 Key points: describes the progressive-disclosure loading model (metadata only at startup, full SKILL.md body on activation, referenced files loaded only when needed); frames the format as shared industry infrastructure rather than a Claude-only feature, explicitly drawing the comparison to how Anthropic treated MCP; names initial launch partners (Microsoft, OpenAI, Atlassian, Figma, Cursor, GitHub, plus partner-built skills from Canva, Stripe, Notion, and Zapier).
+
+**[Anthropic, "Donating Agent Skills to the Agentic AI Foundation" (2026-10-22)](https://www.anthropic.com/news/donating-agent-skills-to-the-agentic-ai-foundation)**
+
+Anthropic's own announcement that it is handing governance of the standard to AAIF rather than keeping it as a unilaterally-controlled Anthropic product.
+
+Key points: donates the Agent Skills name, logo, GitHub organization, and agentskills.io domain to AAIF (a Linux Foundation fund co-founded with Block and OpenAI, which had already received Anthropic's MCP donation in December 2025); hands maintenance to named individual engineers from multiple companies (Lead Maintainers David Soria Parra and Mahesh Murag) rather than an Anthropic team; states anyone can use or contribute without joining AAIF; names versioned releases, a formal proposal process, and security guidance for skill authors/installers as next steps.
 
 - [SiliconANGLE, 2025-12-18](https://siliconangle.com/2025/12/18/anthropic-makes-agent-skills-open-standard/) and [VentureBeat](https://venturebeat.com/ai/anthropic-launches-enterprise-agent-skills-and-opens-the-standard): independent press confirming the 2025-12-18 open-standard date and the named initial adopters (Microsoft, OpenAI, Atlassian, Figma, Cursor, GitHub).
 - [Agentman, "The Agent Skills Ecosystem in 2026"](https://agentman.ai/blog/agent-skills-ecosystem-report-2026): independent ecosystem report estimating ~40 platforms supporting the spec as of mid-2026.
@@ -369,6 +421,51 @@ once in a sandboxed dry run and confirm its actual behavior matches its
 SKILL.md before trusting it with a real task. Re-check periodically
 after install — a skill that was safe at install time can be poisoned
 later once it's earned trust.
+```
+
+## verify-pin-resolution-not-just-pin-presence — "Pinned to a commit SHA" only means something if you've checked how the pin is actually resolved; don't trust the label
+
+- Explain it like I'm 10: Pinning a plugin to a specific commit's "fingerprint" ID is supposed to mean "only ever use exactly this exact version, never anything else" — like writing a friend's exact street address so a delivery can't go to the wrong house. Researchers found that in several AI coding tools, the delivery system could get confused if someone created a different kind of address (a branch name) that happened to look exactly like that same fingerprint, and the update system would deliver to the attacker's address instead — with no one even ringing the doorbell to ask first. Writing down "the exact address" only protects you if the delivery system can't be tricked about which building that address actually points to.
+- Category: Agent/skill factories — supply-chain security
+- Confidence: emerging (one well-documented, multi-outlet-corroborated vulnerability family; this session could not reach vendor primary sources directly to confirm patch version numbers itself — see the ledger entry's evidence-gathering note)
+- Recommendation: Don't treat "this plugin/skill/dependency is pinned to a commit SHA" as a safety guarantee on its own — that's exactly the assumption Plugin4Shell broke. Before trusting a pinning scheme (your own, or a coding agent's built-in plugin/skill updater), check how the *resolution* works: does it disambiguate a full 40-character SHA from a same-named branch or tag before trusting it, or does it accept whatever ref resolves first? Separately and more simply: review whether your coding agent's plugins/skills auto-update in the background by default, and if so, either confirm your installed version is patched against known ref-resolution bugs or switch auto-update off in favor of a manual, reviewed update step. This extends `vet-skill-provenance-and-runtime` (which is about a skill's publisher identity and runtime behavior) to a narrower, more mechanical check: the pinning/update mechanism itself can be the actual vulnerability, independent of whether the plugin's content is otherwise trustworthy.
+- Why: "Plugin4Shell" let an attacker push a Git branch whose name matched a pinned commit SHA, causing ref resolution in Claude Code, Codex, and GitHub Copilot to silently install the attacker's version instead — a zero-click compromise specifically because the victim tools auto-update in the background with no confirmation step. Months after disclosure, two of the four affected tools (Copilot, and Gemini CLI by vendor decision) reportedly remained unfixed — a reminder that "a vendor will patch this" is not something to assume on any particular timeline, and that checking your own installed version directly is cheap compared to the alternative.
+- Evidence: [Ledger: plugin4shell-coding-agent-rce](ledger.md)
+- References: [CSO Online / InfoWorld, "A zero-click RCE flaw in AI coding agents could have exposed enterprise systems"](https://www.csoonline.com/article/4223909/a-zero-click-rce-flaw-in-ai-coding-agents-could-have-exposed-enterprise-systems-2.html), [Help Net Security, "Plugin4Shell: zero-click RCE hit four major AI coding agents, two remain unpatched"](https://www.helpnetsecurity.com/2026-09-18/plugin4shell-ai-coding-agents-vulnerability/), [TheNextWeb, "A single git trick beat the safety lock on four AI coding agents"](https://thenextweb.com/news/plugin4shell-ai-coding-agents-zero-click-rce-sha-pinning), [Cloud Security Alliance, "Plugin4Shell: SHA-Pinning Bypass Enables AI Coding Agent RCE"](https://labs.cloudsecurityalliance.org/research/csa-research-note-plugin4shell-ai-coding-agent-supply-chain/)
+- Last updated: 2026-12-14
+- Status: active
+
+### Summary
+
+- [CSO Online / InfoWorld](https://www.csoonline.com/article/4223909/a-zero-click-rce-flaw-in-ai-coding-agents-could-have-exposed-enterprise-systems-2.html): names all four affected agents and the SHA/branch-collision mechanism.
+- [Help Net Security](https://www.helpnetsecurity.com/2026-09-18/plugin4shell-ai-coding-agents-vulnerability/): clearest per-vendor patch-status breakdown.
+- [TheNextWeb](https://thenextweb.com/news/plugin4shell-ai-coding-agents-zero-click-rce-sha-pinning): plain-language explanation of the Git ref-ambiguity trick.
+- [Cloud Security Alliance research note](https://labs.cloudsecurityalliance.org/research/csa-research-note-plugin4shell-ai-coding-agent-supply-chain/): technical framing as a supply-chain issue specific to AI coding agents.
+
+### Bad example
+
+```markdown
+## Plugins
+
+This plugin is pinned to commit a1b2c3d4e5f6...(40 hex chars), so it's
+safe from tampering, and auto-update can stay on since it only ever
+pulls that exact commit.
+```
+
+Treats "a SHA is written down" as equivalent to "the update mechanism
+cannot be tricked about what that SHA resolves to" — the exact gap
+Plugin4Shell exploited.
+
+### Good example
+
+```markdown
+## Plugins
+
+Before relying on any plugin/skill auto-updater's SHA-pinning as a
+safety control, confirm the updater disambiguates a full commit SHA
+from a same-named branch/tag. Until that's confirmed, keep
+auto-update off and require a manual, reviewed step before any
+plugin/skill version changes.
 ```
 
 ## measure-before-compacting — Don't summarize a long agent context by default; measure cost and recall first, and cap tool-output size before you ever reach for summarization
