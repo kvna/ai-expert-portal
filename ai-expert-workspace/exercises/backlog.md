@@ -48,3 +48,18 @@ Statuses: `proposed`, `accepted`, `in-progress`, `completed`, `retired`.
 - Reflection: For governed/regulated environments, does "managed" reduce operational risk (less custom code to audit) or increase it (data/tool calls now transit a vendor control plane you don't operate)?
 - Optional extension: Repeat the comparison using a task that requires calling an MCP server you control, and note any differences in how each harness handles MCP auth/session lifecycle — directly relevant to any future Terraform/Azure MCP server you might expose to agents.
 
+## EX-004 — Map and deliberately set this workspace's own subagent fan-out limits
+
+- Explain it like I'm 10: Before you let a kid invite friends over, and those friends invite their own friends, it's worth knowing in advance how many people your house can actually hold and how many "friend of a friend" layers you're okay with — instead of finding out the hard way mid-party. This exercise is doing that math for the AI "helpers inviting helpers" system this very workspace runs on.
+- Status: proposed
+- Based on: [Ledger: claude-code-subagent-concurrency-defaults](../knowledge/ledger.md#claude-code-subagent-concurrency-defaults); playbook: [bound-subagent-fanout-explicitly](../knowledge/playbook.md#bound-subagent-fanout-explicitly)
+- Objective: Find out, and write down, the actual concurrency/depth/total-spawn limits in force for this workspace's Claude Code session (defaults vs. any environment-variable overrides already set), and decide deliberately whether those are the right limits for how AIExpert and any future multi-agent workflow in this repo should fan out work.
+- Why now: The default concurrency cap just changed (20→64) without anyone in this workspace choosing it, and this workspace's own `Workflow` tool separately enforces its own "under 10 agents" guidance — two different limits from two different layers that nobody has yet reconciled on paper.
+- Prerequisites: Claude Code running in this workspace; ability to read environment variables (`CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`, `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`, `CLAUDE_CODE_MAX_SUBAGENTS_PER_SESSION`) in the current shell.
+- Deliverable: A short Markdown note (in `references/`) stating the three cap values actually in effect right now, whether each is a platform default or a deliberate override, and one sentence on why that's the right setting for this workspace (or a recommendation to change it).
+- Estimate: 30–60 min
+- Steps: (1) Check each of the three environment variables in the current session; (2) if unset, note the documented platform default that applies; (3) compare against the `Workflow` tool's own stated size guideline; (4) write the one-page note; (5) flag any mismatch as a candidate for a future proposal (e.g., setting an explicit, lower concurrency cap for this specific workspace rather than relying on the global default).
+- Acceptance tests: The note states all three cap values with their source (env var vs. platform default) and does not assert a number without checking it first.
+- Reflection: Does this workspace actually need a fan-out cap different from the platform default, or is the platform default already conservative enough for the scale of work this workspace does? Would you trust the same default in a client-facing Azure automation context, where a runaway subagent fan-out could mean runaway cloud-resource creation?
+- Optional extension: Add a Terraform/Azure analogy explicitly — e.g., draft an Azure Policy-style rule-of-thumb for "maximum concurrent automation runs" and compare its reasoning to the subagent-cap reasoning above.
+
